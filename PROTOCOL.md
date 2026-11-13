@@ -11,8 +11,8 @@ binary, no JSON.
 ## 1. Conventions
 
 - Transport: TCP, port **32700**. One line = one message, terminated by `\n`.
-- **Addresses.** The hosted server is `54.71.48.228`: game protocol at
-  `54.71.48.228:32700`, cloud store at `http://54.71.48.228:32780/api/v1` (§9).
+- **Addresses.** The hosted server is `battleship.ed-bu.com`: game protocol at
+  `battleship.ed-bu.com:32700`, cloud store at `http://battleship.ed-bu.com:32780/api/v1` (§9).
   The local jar serves the same two ports on `localhost`.
 - Tokens are separated by single spaces. First token is the command, always uppercase.
 - Coordinates are 0-indexed integers: `x` = column, `y` = row.
