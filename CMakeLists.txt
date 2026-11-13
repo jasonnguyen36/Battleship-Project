@@ -25,6 +25,8 @@ set(ENGINE_SOURCES
   # engine/fleet.cpp
   # engine/ascii_view.cpp
   # ... add yours here
+
+  engine/board.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
