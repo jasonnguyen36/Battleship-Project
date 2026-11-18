@@ -11,4 +11,15 @@ public:
 
 	ShotOutcome receiveShot(Coord c);
 	bool allSunk() const;
+private:
+    struct Ship 
+    {
+        ShipPlacement placement;
+        int hits = 0;
+        bool sunk() const;
+    };
+
+    GameConfig       cfg_;
+    std::vector<Ship> ships_;
+    std::vector<int>  occupancy_;
 };
