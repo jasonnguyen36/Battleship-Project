@@ -14,7 +14,7 @@ public:
 	int h() const { return h_; }
 
 	// Are we in bounds? good for bad input sanitization later
-	bool inBounds(Coord c) const;
+	bool in_bounds(Coord c) const;
 
 	// We have to get and set our cellstates in the board
 	CellState at(Coord c) const;
