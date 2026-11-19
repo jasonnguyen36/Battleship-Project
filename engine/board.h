@@ -1,5 +1,6 @@
 #pragma once
 #include "game_types.h"
+#include <vector>
 
 class Board {
 	/* w x h grid of cell states is the best way to do this, we dotn want it owning ships either since we need live detection etc...*/
