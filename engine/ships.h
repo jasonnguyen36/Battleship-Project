@@ -13,14 +13,14 @@ public:
     // Returns true if places false if not this is so we can place ships inside the ship vector
 	bool place(const ShipPlacement& p);
 
-    
-	bool complete() const;               
+    // Are we done placing ships yet? just so we can flag the next game stage
+	bool all_placed() const;               
 
     // An outcome data strcutre if the shot is received and where
 	ShotOutcome receiveShot(Coord c);
 
     // Determiens whether all ships are sunk, basically a win or loss flag
-	bool allSunk() const;
+	bool all_sunk() const;
 
 private:
 
@@ -41,12 +41,24 @@ private:
     
     Span span(const ShipPlacement& p) const;
 
+    // just converts x and y to our ship_at_ uisable index for easy conversion and prevention of math at every call site
+    int index(int x, int y) const;
+
+    // are we in bounds? good for checking if the ship fits within our board
+    bool in_bounds(const Span& s) const;
+
+    // make sure there are no ships there, using the handy dandy has_value()
+    bool is_clear(const Span& s) const;
+
     // Needed a fits helper to see if the boat fits before placing piece in the board
-    bool fits(const ShipPlacement& p);
+    bool fits(const ShipPlacement& p) const;
+
     // Make a copy of cfg since we dont want undefined behavior
     GameConfig cfg_;
+
     // We need a flat vector of ships to placement purposes and to know where one is
     std::vector<Ship> ships_;
+
     // The amount of spaces the ships actually occupies and where in a 1d grid
     std::vector<std::optional<int>> ship_at_; // wrap an optional so we dont need to init in cosntrcutor of ships, this way we dont need sentinel values
 };

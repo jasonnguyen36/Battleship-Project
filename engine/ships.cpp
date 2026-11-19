@@ -1,5 +1,4 @@
 #include "ships.h"
-#include <cassert>
 
 // Create a ship object to be placed on board for each game played
 Ships::Ships(const GameConfig& cfg) : cfg_(cfg), ship_at_(cfg.boardWidth * cfg.boardHeight) {}
@@ -18,8 +17,8 @@ Ships::Span Ships::span(const ShipPlacement& p) const
 	const int y0 { p.origin.y };
 
 	// the span of the row or column based on orientation sop we can determien if this ship fits
-	const int x1{ x0 + x_after };
-	const int y1{ y0 + y_after };
+	const int x1 { x0 + x_after };
+	const int y1 { y0 + y_after };
 
 	return Span { x0, y0, x1, y1 };
 }
@@ -68,14 +67,48 @@ bool Ships::fits(const ShipPlacement& p) const
 	return does_fit;
 }
 
-// Function that i
+// Place the ship and push it back to the ships vector for safe keeping. Uses same loop as is_clear but just writes ship index to the ship_at_ vector
 bool Ships::place(const ShipPlacement& p)
 {
-	if (p.origin.x < 0 || p.origin.y < 0) return false;
+	if (!fits(p)) return false;
 
-	if (p.horizontal)
+	const int ship_i = static_cast<int>(ships_.size());
+
+	// gotta add the ship to the ships_ vector which woudl look like: ships_ = [ Ship{ {3,(0,0),true}, hits=0 } ]
+	ships_.push_back(Ship { p, 0 } );
+
+	const Span s = span(p);
+	for (int y = s.y0; y <= s.y1; ++y)
 	{
-
+		// for the span of xs and ys of placed area we need to check the spots of the grid to see if theres a ship
+		for (int x = s.x0; x <= s.x1; ++x)
+		{
+			// Told you this would come in handy :) place gird location so like if horizontal ship_at_ = [ 0, 0, 0, _, _, _, _, _, _, _, ... ]
+			ship_at_[index(x, y)] = ship_i;
+		}
 	}
-	return false;
+	
+	return true;
+}
+
+// helper boolean to see if all our ships are sunk and the otehr team wins
+bool Ships::all_sunk() const
+{
+	// check each ship to see if they're sunk and if one isnt then all are not sunk 
+	for (const Ship& s : ships_)
+	{
+		if (!s.sunk()) return false;
+	}
+	// if we lose all our ships from ship_ vec obviously no ships to not be sunk all are sunk
+	if (ships_.empty()) return false;
+
+	return true;
+}
+
+// are all of our ships placed? then our ships length sohuld be equal to the length of our config fleet
+bool Ships::all_placed() const
+{
+	if (ships_.size() != cfg_.fleetLengths.size()) return false;
+
+	return true;
 }
