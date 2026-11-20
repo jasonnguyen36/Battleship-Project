@@ -1,0 +1,52 @@
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+#include "board.h"
+#include "util.h"
+
+TEST(Board, BoardOutBounds)
+{
+	Board five_board(5, 5, CellState::Water);
+	Coord c { 6, 6 };
+	bool is_in = five_board.in_bounds(c);
+
+	EXPECT_EQ(is_in, false);
+}
+
+TEST(Board, InBounds)
+{
+	Board six_board(6, 6, CellState::Water);
+	Coord c{ 5, 5 };
+	bool is_in = six_board.in_bounds(c);
+
+	EXPECT_EQ(is_in, true); // I learned that EXPECT_TRUE / EXPECT_FALSE is a thing so stuff after this uses that
+	// I think this is more readable though for these specific tests
+}
+
+TEST(Board, InBoundsEdges)
+{
+	Board b(3, 7, CellState::Water); 
+
+	EXPECT_TRUE(b.in_bounds(Coord{ 0, 0 }));
+	EXPECT_TRUE(b.in_bounds(Coord{ 2, 6 }));
+
+	EXPECT_FALSE(b.in_bounds(Coord{ 3, 0 }));
+	EXPECT_FALSE(b.in_bounds(Coord{ 0, 7 }));
+
+	EXPECT_FALSE(b.in_bounds(Coord{ -1, 0 }));
+	EXPECT_FALSE(b.in_bounds(Coord{ 0, -1 }));
+
+	EXPECT_FALSE(b.in_bounds(Coord{ 6, 2 }));
+}
+
+TEST(Board, atTest)
+{
+
+}
+
+TEST(Board, setTest)
+{
+
+}

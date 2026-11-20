@@ -25,6 +25,9 @@ set(ENGINE_SOURCES
   # engine/fleet.cpp
   # engine/ascii_view.cpp
   # ... add yours here
+
+  engine/board.cpp
+  engine/ships.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
@@ -57,6 +60,8 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 add_executable(unit_tests
   tests/example_test.cpp
+  tests/ships_test.cpp
+  tests/board_test.cpp
   # ... add yours here
   ${ENGINE_SOURCES}
 )
