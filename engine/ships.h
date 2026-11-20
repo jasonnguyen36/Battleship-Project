@@ -8,7 +8,7 @@ class Ships
 {
 public:
     // We need to knwo how many ships are placed so we can call from placement strats
-	explicit Ships(const GameConfig& cfg);
+	explicit Ships(const GameConfig& cfg); // we dont want this beign copy-initted to a different type this would be very bad
 
     // Returns true if places false if not this is so we can place ships inside the ship vector
 	bool place(const ShipPlacement& p);
