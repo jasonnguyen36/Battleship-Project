@@ -6,7 +6,7 @@ class Board {
 	/* w x h grid of cell states is the best way to do this, we dotn want it owning ships either since we need live detection etc...*/
 public:
 	// Constrcutor for initializing our board from engine fillign them with water initially
-	Board(int w, int h, CellState intitial);
+	explicit Board(int w, int h, CellState intitial);
 
 	// We dont want to change width and height after the game is made that would be really bad
 	// So we have to use getters unfortunately for safety in my opinion

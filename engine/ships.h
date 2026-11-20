@@ -17,7 +17,7 @@ public:
 	bool all_placed() const;               
 
     // An outcome data strcutre if the shot is received and where
-	ShotOutcome receiveShot(Coord c);
+	ShotOutcome receive_shot(Coord c);
 
     // Determiens whether all ships are sunk, basically a win or loss flag
 	bool all_sunk() const;
@@ -34,6 +34,14 @@ private:
             assert(hits <= placement.length); // IK this is weird but if we shoot same spot twice then thats an issue
             return hits == placement.length;
         };
+
+        // Better than passign it as a reference and feedign cells as a poitner
+        ShotOutcome take_hit()
+        {
+            ++hits;
+            return sunk() ? ShotOutcome::Sunk : ShotOutcome::Hit;
+        }
+
     };
 
     // So we have a degenerate triangel so we're going to do some shenanigans with the oriigin and our sedcond r1, c1 point so we can find if pieces fit

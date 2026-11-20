@@ -9,8 +9,8 @@ Board::Board(int w, int h, CellState initial) : w_(w), h_(h), cells_(w * h, init
 bool Board::in_bounds(Coord c) const
 {
 	// Splitting the return to two if statement about if a cell is in bounds between row and columns for readability
-	if (c.x < 0 && c.x > w_) return false;
-	if (c.y < 0 && c.y > h_) return false;
+	if (c.x < 0 || c.x >= w_) return false;
+	if (c.y < 0 || c.y >= h_) return false;
 
 	// If we're all good then we return true for the assertions
 	return true;

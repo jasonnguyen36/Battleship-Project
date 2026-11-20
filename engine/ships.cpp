@@ -112,3 +112,15 @@ bool Ships::all_placed() const
 
 	return true;
 }
+
+// Receiving a shot using the cell position and ships at a specific point to ipdate the hits or misses of a player with returnign hit or miss.
+ShotOutcome Ships::receive_shot(Coord c)
+{
+
+	const std::optional<int> ship_i = ship_at_[index(c.x, c.y)]; // we need the optional because the ships vector could have no integer at a place
+	// This is dangerous to reerence without backup... so we use optional
+
+	if (!ship_i) return ShotOutcome::Miss; // If theres no ship placement at that index then we missed so return it to the caller
+
+	return ships_[*ship_i].take_hit(); // Return whichever ship in ships took the hit as a hit to the ship, we need to gaurd agaisnt illegal shots at caller
+}
