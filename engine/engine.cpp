@@ -1,67 +1,75 @@
 #include "engine.h"
+#include "game_state.h"
 
+Engine::Engine(Match& match, GameView& view, PlacementPolicy& placement, TargetingPolicy& targeting) : match_(match), view_(view)
+	, placement_(placement) , targeting_(targeting)
+{}
 
-Engine::Engine(const GameConfig& cfg) : cfg_(cfg) , player_{ Board(cfg.boardWidth, cfg.boardHeight, CellState::Water), Ships(cfg) }
-	, enemy_{ Board(cfg.boardWidth, cfg.boardHeight, CellState::Water), Ships(cfg) }
+Status Engine::play()
 {
+	// Had to refactor old engine because server gives us a lot of info that I had as members of engine so we use the predefined stuff
+	MatchInfo info; // What ever match info we get from the server, contains gameid opponent and the config
+	Status s = match_.start(info); // match from mathc event start with the given info from cosntructed engine
+	if (s != Status::Ok) return s;
 
+	view_.onMatchStart(info);
+
+	GameState game(info.config);
+
+	const std::vector<ShipPlacement> fleet { placement_.place_fleet(info.config) }; //place the fleet according to the match info config
+
+	// lets our screen actually see the ships, sicne the server doesnt send us our fleet.
+	s = game.place_fleet(fleet); // actually place the fleet inside of the game with the game status knowing about it
+
+	// IF we get a bad status back from placement then we made an oopsie on config so return s for status and debug
+	if (s != Status::Ok)
+	{
+		view_.onMessage("placement policy produced an invalid fleet");
+		return s;
+	}
+
+	// If we are good then we send it, if still no good somethign seriously is messed up
+	s = match_.placeFleet(fleet); // Actually sending to server
+	if (s != Status::Ok) return s;
+
+	// We meed tjos top update the board snapshot and view from revealed info
+	view_.onBoards(game.mine(), game.theirs());
+
+	MatchEvent me;
+
+	while (true)
+	{
+		// Send the next block to server
+		s = match_.nextEvent(me);
+
+		//Checkling to see if the next event isnt gaem over and if someone did then concat the last match with the status
+		if (s != Status::Ok)
+		{
+			view_.onMessage(std::string("lost the match: ") + statusName(s));
+			return s;
+		}
+
+		// On event of thje current match event
+		view_.onEvent(me);
+
+		// This is temporary whjen we do game record this changes to actually doing game record
+		if (me.type == MatchEventType::GameOver) return Status::Ok;  // MAKE SURE TO IMPLEMT GAME RECORD HERE !!!!!
+
+		// if its our turn then we chosoe what to fire at and then send it over
+		if (me.type == MatchEventType::YourTurn)
+		{
+			s = match_.fire(targeting_.choose(game.theirs()));
+			if (s != Status::Ok) return s;
+			continue;
+		}
+
+		s = game.apply(e);
+		if (s != Status::Ok)
+		{
+			view_.onMessage("server sent a shot that doesn't fit the board");
+			return s;
+		}
+
+		view_.onBoards(game.mine(), game.theirs());
+	}
 }
-
-Engine::Player Engine::other(Player p)
-{
-	// If player isn't us then its enemy, helper for distinguishing eachother
-	// returns the enemy_ side if use and player if not
-	if (p == Player::You) return Player::Opponent;
-	return Player::You;
-}
-
-// Again the two cosnt and non const bloc kfor different const and non const callers that return whatever side we are asking for
-Engine::Side& Engine::side(Player p)
-{
-	if (p == Player::You) return player_;
-	return enemy_;
-}
-
-const Engine::Side& Engine::side(Player p) const
-{
-	if (p == Player::You) return player_;
-	return enemy_;
-}
-
-// Game is over when the ships are sunk
-bool Engine::game_over() const
-{
-	return player_.ships.all_sunk() || enemy_.ships.all_sunk();
-}
-
-Status Engine::fire(Player shooter, Coord target, ShotOutcome& outcome)
-{
-	// Every rejection happens before turn_ changes, so an illegal shot
-	// doesnt uses up shooter's turn.
-	
-	// If the game is over how can we fire? so set as invalid which i believe is what its used for
-	if (game_over()) return Status::InvalidArgument; 
-	// again if its not the shoote's turn
-	if (shooter != turn_) return Status::InvalidArgument;
-
-	// We have to set the otehr person's board as the defender
-	Side& defender = side(other(shooter));
-
-	// We can't make illegal moves so we handle the error here instead of blocking at call
-	if (!defender.board.in_bounds(target)) return Status::InvalidArgument;
-	if (defender.board.at(target) != CellState::Water) return Status::InvalidArgument;
-
-	const ShotOutcome result = defender.ships.receive_shot(target);
-
-	// If we miss report miss and if not record hit for our defenders board
-	if (result == ShotOutcome::Miss) defender.board.set(target, CellState::Miss);
-	else defender.board.set(target, CellState::Hit);
-
-	// It's now the other person's turn, set the outcome of the fire to the result and return that everything is ay okay :)
-	turn_ = other(shooter);
-
-	outcome = result;
-	return Status::Ok;
-
-}
-
