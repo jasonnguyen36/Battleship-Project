@@ -3,7 +3,7 @@
 #include <vector>
 #include <random>
 
-bool RandomPlace::HorizontalShip (){
+bool RandomPlace::turnHorizontal (){
    std::uniform_int_distribution<> rotate(0,1); // Generates a 1 or 0 to orient horizontally true or false
    return rotate(gen);
 }
@@ -20,7 +20,7 @@ std::vector<Coord> RandomPlace::cordPlace (const GameConfig& config){
         int length = config.fleetLengths[i]; // gets fleet length from provided file 
 
         while (true){ // repeats until all ships are placed in valid spots
-            bool makeHorizontal = HorizontalShip();
+            bool makeHorizontal = turnHorizontal();
             int x,y;
             std::vector<Coord> newCords;
             bool overlap = false;
