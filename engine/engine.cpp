@@ -63,13 +63,15 @@ Status Engine::play()
 			continue;
 		}
 
-		s = game.apply(e);
+		// Apply the match event to the status and catch if its not okay
+		s = game.apply(me);
 		if (s != Status::Ok)
 		{
 			view_.onMessage("server sent a shot that doesn't fit the board");
 			return s;
 		}
 
+		// Do the snapshot of the boards for the event
 		view_.onBoards(game.mine(), game.theirs());
-	}
+	}  
 }

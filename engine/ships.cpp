@@ -92,17 +92,11 @@ bool Ships::place(const ShipPlacement& p)
 }
 
 // helper boolean to see if all our ships are sunk and the otehr team wins
+// I did some cleanup to save space and make orals easier to deal with, using inline lambda to compress to 5 lines
 bool Ships::all_sunk() const
 {
-	// check each ship to see if they're sunk and if one isnt then all are not sunk 
-	for (const Ship& s : ships_)
-	{
-		if (!s.sunk()) return false;
-	}
-	// if we lose all our ships from ship_ vec obviously no ships to not be sunk all are sunk
-	if (ships_.empty()) return false;
-
-	return true;
+	// No ships yet means nobody has lost
+	return !ships_.empty() && std::all_of(ships_.begin(), ships_.end(), [](const Ship& s) { return s.sunk(); });
 }
 
 // are all of our ships placed? then our ships length sohuld be equal to the length of our config fleet
