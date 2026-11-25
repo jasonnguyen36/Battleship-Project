@@ -9,60 +9,27 @@ bool RandomPlace::turnHorizontal (){
 }
 
 
-std::vector<Coord> RandomPlace::cordPlace (const GameConfig& config){
+std::vector<ShipPlacement> RandomPlace::place_fleet(const GameConfig& config){
+    // Generates the x and y cords
+    std::uniform_int_distribution<> cordX(0, config.boardWidth - 1);
+    std::uniform_int_distribution<> cordY(0, config.boardHeight - 1);
 
-    int size = config.boardWidth;
-
-    std::vector<Coord> result;
+    Ships ships(config);
+    std::vector<ShipPlacement> result;
 
     for (int i = 0; i < config.fleetLengths.size(); i++){ // Gets number of fleets
-
-        int length = config.fleetLengths[i]; // gets fleet length from provided file 
-
         while (true){ // repeats until all ships are placed in valid spots
-            bool makeHorizontal = turnHorizontal();
-            int x,y;
-            std::vector<Coord> newCords;
-            bool overlap = false;
+            ShipPlacement p;
 
-        // Makes coordinates with horizontal or not
-        if (makeHorizontal == true){ 
-            std::uniform_int_distribution<> cordX(1, size - length + 1);
-            std::uniform_int_distribution<> cordY(1, size);
-            x = cordX(gen);
-            y = cordY(gen);
+            p.length = config.fleetLengths[i];
+            p.horizontal = turnHorizontal();
 
-        }
-        else {
-            std::uniform_int_distribution<> cordX(1, size);
-            std::uniform_int_distribution<> cordY(1, size - length + 1);
-            x = cordX(gen);
-            y = cordY(gen);
-        }
-        
-        // Adds the length of the fleet to the coords
-        for (int k = 0; k < length; k++){
+            p.origin.x = cordX(gen);
+            p.origin.y = cordY(gen);
 
-                if (makeHorizontal == true){
-                    newCords.push_back({x + k, y});
-                }
-                else{
-                    newCords.push_back({x, y + k});
-                }
-        }
-        // Checks for overlap
-        bool is_clear(const Span& s) const;
-        if (is_clear == false){
-            break;
-        }
-
-        // If no overlap, adds all the cords to result vector aka the cords of our ships
-        // if there was an overlap with any old ships we skip this step entirely and generate new cords
-        if (is_clear == true){
-            for (int i = 0; i < newCords.size(); i++){
-                    result.push_back(newCords[i]);
-                }
-                break;    
+            if (ships.place(p) == true){
+                result.push_back(p);
+                break;
             }
         }
     }
