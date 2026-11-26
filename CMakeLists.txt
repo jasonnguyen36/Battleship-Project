@@ -26,9 +26,11 @@ set(ENGINE_SOURCES
   # engine/ascii_view.cpp
   # ... add yours here
 
+  engine/main.cpp
   engine/board.cpp
   engine/ships.cpp
   engine/engine.cpp
+  engine/game_state.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
