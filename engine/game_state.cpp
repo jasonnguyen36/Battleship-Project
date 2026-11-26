@@ -31,8 +31,8 @@ Status GameState::place_fleet(const std::vector<ShipPlacement>& fleet)
 
 Status GameState::apply(const MatchEvent& me)
 {
-	if (me.type == MatchEventType::ShotResult) return record_my_shot(me);
-	if (me.type == MatchEventType::IncomingShot) return record_their_shot(me);
+	if (me.type == MatchEventType::ShotResult) return record_my_s(me);
+    if (me.type == MatchEventType::IncomingShot) return record_their_s(me);
 	return Status::Ok;   // YourTurn and GameOver we do not!! change a board
 }
 
@@ -86,7 +86,7 @@ BoardSnapshot GameState::mine() const
         for (int x = 0; x < snap.width; ++x)
         {
             const Coord c { x, y };
-            const CellState shot = my_board_.at(c) // Water or its a hit or its a miss so we have to handle each one
+            const CellState shot = my_board_.at(c); // Water or its a hit or its a miss so we have to handle each one
 
             if (shot == CellState::Miss) snap.cells.push_back(CellState::Miss);
             else if (my_ships_.sunk_at(c)) snap.cells.push_back(CellState::Sunk);

@@ -119,3 +119,17 @@ ShotOutcome Ships::receive_shot(Coord c)
 
 	return ships_[*ship_i].take_hit(); // Return whichever ship in ships took the hit as a hit to the ship, we need to gaurd agaisnt illegal shots at caller
 }
+
+bool Ships::occupied(Coord c) const
+{
+	assert(in_bounds(Span{ c.x, c.y, c.x, c.y }));   // Just this cell from this cell to this cell
+	return ship_at_[index(c.x, c.y)].has_value(); // We occupied in here!
+}
+
+bool Ships::sunk_at(Coord c) const
+{
+	assert(in_bounds(Span{ c.x, c.y, c.x, c.y }));
+	const std::optional<int> ship_i = ship_at_[index(c.x, c.y)]; // schrodingers ship, just the index of our ship at ship at
+	if (!ship_i) return false; // uh oh no ship
+	return ships_[*ship_i].sunk(); // Is the ship here sunk?
+}
