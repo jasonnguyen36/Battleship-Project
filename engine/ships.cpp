@@ -1,5 +1,5 @@
 #include "ships.h"
-#include <algorithms>
+#include <algorithm>
 
 // Create a ship object to be placed on board for each game played
 Ships::Ships(const GameConfig& cfg) : cfg_(cfg), ship_at_(cfg.boardWidth * cfg.boardHeight) {}
