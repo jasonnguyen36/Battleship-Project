@@ -1,7 +1,9 @@
 #pragma once
 #include "game_types.h"
-#include "board.h"
-#include "ships.h"
+#include "match.h"
+#include "game_view.h"
+#include "placement_policy.h"
+#include "targeting_policy.h"
 
 class Engine
 {
