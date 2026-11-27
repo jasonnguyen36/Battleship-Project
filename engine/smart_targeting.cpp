@@ -83,3 +83,10 @@ std::vector<Coord> SmartTargeting::targetOptions(const BoardSnapshot& theirs) co
     if (!sideOptions.empty()) return sideOptions;
     return neighborOptions;  // empty means every hit is resolved and goes to hunt mode
 }
+
+bool SmartTargeting::isTarget(const BoardSnapshot& theirs, int x, int y) {
+    // checks if it is a valid target, within the range and unknown
+    return x >= 0 && x < theirs.width &&
+           y >= 0 && y < theirs.height &&
+           theirs.at(x, y) == CellState::Unknown;
+}
