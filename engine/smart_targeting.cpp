@@ -4,6 +4,8 @@
 static const int DX[4] = {1, 0, -1, 0};
 static const int DY[4] = {0, 1, 0, -1};
 
+SmartTargeting::SmartTargeting(unsigned int seed) : rng_(seed) {}
+
 std::vector<Coord> SmartTargeting::targetOptions(const BoardSnapshot& theirs) const {
     const int w = theirs.width;
     const int h = theirs.height;
@@ -89,4 +91,73 @@ bool SmartTargeting::isTarget(const BoardSnapshot& theirs, int x, int y) {
     return x >= 0 && x < theirs.width &&
            y >= 0 && y < theirs.height &&
            theirs.at(x, y) == CellState::Unknown;
+}
+
+std::vector<Coord> SmartTargeting::spiralOrder(int w, int h) { // Creates spiral that hunt mode will follow in firing
+    std::vector<Coord> order;
+    if (w <= 0 || h <= 0) {
+        return order;  // empty board, nothing to do
+    }
+
+    // Start at the center
+    int x = (w - 1) / 2;
+    int y = (h - 1) / 2;
+    order.push_back(Coord{x, y});
+
+    int dir = 0;  // direction (index into DX/DY)
+    int leg = 1;  // how many steps per side
+
+    while (static_cast<int>(order.size()) < w * h) {
+        for (int side = 0; side < 2; side++) { // each leg length is used twice
+            for (int step = 0; step < leg; step++) {
+                //move in appropriate direction
+                x += DX[dir];
+                y += DY[dir];
+                if (x >= 0 && x < w && y >= 0 && y < h) {
+                    order.push_back(Coord{x, y}); // skip cells off the board
+                }
+            }
+            dir = (dir + 1) % 4; // turn clockwise
+        }
+        leg++; // spiral grows by one
+    }
+    return order;
+}
+
+// Decides what to do hunt or target, with safety and end
+Coord SmartTargeting::choose(const BoardSnapshot& theirs) {
+    // Target mode: if a ship is hit but not sunk
+    std::vector<Coord> targets = targetOptions(theirs);
+    if (!targets.empty()) {
+        return pickRandom(targets);
+    }
+
+    // Hunt mode: first unshot cell on spiral that fits checkerboard pattern
+    std::vector<Coord> order = spiralOrder(theirs.width, theirs.height);
+    int x = (theirs.width - 1) / 2;
+    int y = (theirs.height - 1) / 2;
+    int cb = (x + y) % 2; // B or W on checkerboard
+
+    // Goeas through every square in order until it finds an unfired one that fits the checkered pattern
+    for (const Coord& c : order) {
+        if ((c.x + c.y) % 2 == color && isTarget(theirs, c.x, c.y)) {
+            return c;
+        }
+    }
+
+    // Redundancy: any unshot cell on the spiral, disregards checkerboard pattern
+    for (const Coord& c : order) {
+        if (isTarget(theirs, c.x, c.y)) {
+            return c;
+        }
+    }
+
+    // Board is full
+    return Coord{-1, -1};
+}
+
+//Picks random target from vector of valid targets
+Coord SmartTargeting::pickRandom(const std::vector<Coord>& targets) {
+    std::uniform_int_distribution<size_t> distribution(0, targets.size() - 1);
+    return targets[distribution(rng_)];
 }
