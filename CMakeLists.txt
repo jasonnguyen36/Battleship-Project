@@ -28,6 +28,9 @@ set(ENGINE_SOURCES
 
   engine/board.cpp
   engine/ships.cpp
+  engine/engine.cpp
+  engine/game_state.cpp
+  engine/random_targeting.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
@@ -62,6 +65,7 @@ add_executable(unit_tests
   tests/example_test.cpp
   tests/ships_test.cpp
   tests/board_test.cpp
+  tests/random_targeting_test.cpp
   # ... add yours here
   ${ENGINE_SOURCES}
 )
