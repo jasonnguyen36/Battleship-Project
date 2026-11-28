@@ -22,6 +22,12 @@ public:
     // Determiens whether all ships are sunk, basically a win or loss flag
 	bool all_sunk() const;
 
+    // Is part of a ship on this cell? c must be on the board!
+    bool occupied(Coord c) const;
+
+    // Is the ship on this cell sunk? false if there's no ship here therefore, c must be on the board. Huzah!
+    bool sunk_at(Coord c) const;
+
 private:
 
     // Our actual ship it jsut tell us where placement is the hits it has and if its sunk or not so we can determine other flags such as wehn game ends or strategies.

@@ -43,10 +43,41 @@ TEST(Board, InBoundsEdges)
 
 TEST(Board, atTest)
 {
+	Board b(7, 7, CellState::Water);
 
+	// see if eachj in a 7x7 board is actually water
+	for (int y = 0; y < 7; ++y)
+	{
+		for (int x = 0; x < 7; ++x)
+		{
+			EXPECT_EQ(b.at(Coord{ x, y }), CellState::Water);
+		}
+	}
+
+	// testing to see if whjat we pass through works
+	Board unknown_board(3, 7, CellState::Unknown);
+	EXPECT_EQ(unknown_board.at(Coord{ 2, 6 }), CellState::Unknown);
 }
 
 TEST(Board, setTest)
 {
+	Board b(7, 7, CellState::Water);
 
+	// Simulate a hit on the board
+	b.set(Coord{ 1, 6 }, CellState::Hit);
+	EXPECT_EQ(b.at(Coord{ 1, 6 }), CellState::Hit);
+
+	// Check to see if every otehr square is actually still water
+	for (int y = 0; y < 7; ++y)
+	{
+		for (int x = 0; x < 7; ++x)
+		{
+			if (x == 1 && y == 6) continue;
+			EXPECT_EQ(b.at(Coord{ x, y }), CellState::Water) << "at (" << x << ", " << y << ")";
+		}
+	}
+
+	// change it again to see if it actuall overwrites the board
+	b.set(Coord{ 1, 6 }, CellState::Miss);
+	EXPECT_EQ(b.at(Coord{ 1, 6 }), CellState::Miss);
 }

@@ -25,5 +25,9 @@ CellState Board::at(Coord c) const
 void Board::set(Coord c, CellState s) 
 {
 	assert(in_bounds(c));
+	// Adding this because as I was makign engine, I realized that our idea for ships to get values and board to be like the pegs is fragile
+	// assert the set to make sure its only what the pegs in game would show...
+
+	assert(s == CellState::Water || s == CellState::Miss || s == CellState::Hit);
 	cells_[index(c)] = s;
 }

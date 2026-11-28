@@ -1,4 +1,5 @@
 #include "ships.h"
+#include <algorithm>
 
 // Create a ship object to be placed on board for each game played
 Ships::Ships(const GameConfig& cfg) : cfg_(cfg), ship_at_(cfg.boardWidth * cfg.boardHeight) {}
@@ -92,17 +93,11 @@ bool Ships::place(const ShipPlacement& p)
 }
 
 // helper boolean to see if all our ships are sunk and the otehr team wins
+// I did some cleanup to save space and make orals easier to deal with, using inline lambda to compress to 5 lines
 bool Ships::all_sunk() const
 {
-	// check each ship to see if they're sunk and if one isnt then all are not sunk 
-	for (const Ship& s : ships_)
-	{
-		if (!s.sunk()) return false;
-	}
-	// if we lose all our ships from ship_ vec obviously no ships to not be sunk all are sunk
-	if (ships_.empty()) return false;
-
-	return true;
+	// No ships yet means nobody has lost
+	return !ships_.empty() && std::all_of(ships_.begin(), ships_.end(), [](const Ship& s) { return s.sunk(); });
 }
 
 // are all of our ships placed? then our ships length sohuld be equal to the length of our config fleet
@@ -123,4 +118,18 @@ ShotOutcome Ships::receive_shot(Coord c)
 	if (!ship_i) return ShotOutcome::Miss; // If theres no ship placement at that index then we missed so return it to the caller
 
 	return ships_[*ship_i].take_hit(); // Return whichever ship in ships took the hit as a hit to the ship, we need to gaurd agaisnt illegal shots at caller
+}
+
+bool Ships::occupied(Coord c) const
+{
+	assert(in_bounds(Span{ c.x, c.y, c.x, c.y }));   // Just this cell from this cell to this cell
+	return ship_at_[index(c.x, c.y)].has_value(); // We occupied in here!
+}
+
+bool Ships::sunk_at(Coord c) const
+{
+	assert(in_bounds(Span{ c.x, c.y, c.x, c.y }));
+	const std::optional<int> ship_i = ship_at_[index(c.x, c.y)]; // schrodingers ship, just the index of our ship at ship at
+	if (!ship_i) return false; // uh oh no ship
+	return ships_[*ship_i].sunk(); // Is the ship here sunk?
 }
