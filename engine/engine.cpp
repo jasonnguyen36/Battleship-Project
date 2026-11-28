@@ -58,7 +58,14 @@ Status Engine::play()
 		// if its our turn then we chosoe what to fire at and then send it over
 		if (me.type == MatchEventType::YourTurn)
 		{
-			s = match_.fire(targeting_.choose(game.theirs()));
+			// fixed to account for possible failure in targeting function if board is full
+			Coord target;
+			s = targeting_.choose(game.theirs(), target);
+			if (s != Status::Ok){
+				view_.onMessage("targeting policy found no cell to fire at");
+				return s;
+			}
+			s = match_.fire(target);
 			if (s != Status::Ok) return s;
 			continue;
 		}

@@ -4,7 +4,7 @@
 // Initialize rng with seed
 RandomTargeting::RandomTargeting(unsigned int seed) : rng_(seed) {}
 
-Coord RandomTargeting::choose(const BoardSnapshot& theirs) {
+Status RandomTargeting::choose(const BoardSnapshot& theirs, Coord& out) {
     std::vector<Coord> available_cells;
 
     // Populate available_cells vector with cells that were never fired at (unknown)
@@ -17,10 +17,10 @@ Coord RandomTargeting::choose(const BoardSnapshot& theirs) {
         }
     }
 
-    // If no available cells are left, returns coordinate (-1,-1)
+    // If no available cells are left, returns InvalidArgument
     // Should only happen when board is full
     if (available_cells.empty()) {
-        return Coord{-1,-1};
+        return Status::InvalidArgument;
     }
 
     // Uniform distribution for the available cells
@@ -29,6 +29,7 @@ Coord RandomTargeting::choose(const BoardSnapshot& theirs) {
 
     int random_index = distribution(rng_);
 
-    // Select random cell from the available ones and return its coordinate as Coord
-    return available_cells[random_index];
+    // Select random cell from the available ones and assign its coordinate to out, return Ok
+    out = available_cells[random_index];
+    return Status::Ok;
 }

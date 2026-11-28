@@ -9,8 +9,8 @@ class SmartTargeting : public TargetingPolicy {
         // Constructor, takes in seed (non-negative) to break ties in target mode
         explicit SmartTargeting(unsigned int seed);
 
-        // Chooses the next cell to fire at. {-1,-1} if none are left
-        Coord choose(const BoardSnapshot& theirs) override;
+        // Chooses the next cell to fire at into out. InvalidArgument if none are left
+        Status choose(const BoardSnapshot& theirs, Coord& out) override;
     
     private:
         // Random number generator

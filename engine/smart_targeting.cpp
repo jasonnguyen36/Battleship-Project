@@ -125,11 +125,12 @@ std::vector<Coord> SmartTargeting::spiralOrder(int w, int h) { // Creates spiral
 }
 
 // Decides what to do hunt or target, with safety and end
-Coord SmartTargeting::choose(const BoardSnapshot& theirs) {
+Status SmartTargeting::choose(const BoardSnapshot& theirs, Coord& out) {
     // Target mode: if a ship is hit but not sunk
     std::vector<Coord> targets = targetOptions(theirs);
     if (!targets.empty()) {
-        return pickRandom(targets);
+        out = pickRandom(targets);
+        return Status::Ok;
     }
 
     // Hunt mode: first unshot cell on spiral that fits checkerboard pattern
@@ -141,19 +142,21 @@ Coord SmartTargeting::choose(const BoardSnapshot& theirs) {
     // Goeas through every square in order until it finds an unfired one that fits the checkered pattern
     for (const Coord& c : order) {
         if ((c.x + c.y) % 2 == color && isTarget(theirs, c.x, c.y)) {
-            return c;
+            out = c;
+            return Status::Ok;
         }
     }
 
     // Redundancy: any unshot cell on the spiral, disregards checkerboard pattern
     for (const Coord& c : order) {
         if (isTarget(theirs, c.x, c.y)) {
-            return c;
+            out = c;
+            return Status::Ok;
         }
     }
 
     // Board is full
-    return Coord{-1, -1};
+    return Status::InvalidArgument;
 }
 
 //Picks random target from vector of valid targets
