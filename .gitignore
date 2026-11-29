@@ -10,3 +10,7 @@ compile_commands.json
 .DS_Store
 *.o
 *.a
+build-chicken/
+transcripts/
+store-data/
+data/
