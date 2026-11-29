@@ -101,11 +101,12 @@ int main()
 	std::string graphics= ask("Use graphics?(n/y): ", { "n","y" });
 	std::string strategy = ask("Strategy (random/smart): ", {"random", "smart"});
    std::string storage = ask("Save games to (memory/file/cloud): ", {"memory", "file","cloud" });
+   std::string bot = ask("Which bot to play? (staff-random / staff-hunter): ", {"staff-random", "staff-hunter"});
    const std::string player = "lowkeyevil";
 
    // our token and host for locality just some random token for local since it takes anything
    std::string host = "localhost";
-	std::string token = "baconbits";
+   std::string token = "baconbits";
 
    // I also duct taped this its just an env variablee on my arch distro, goign to add to laptop for demo
    if (mode == "server")
@@ -126,8 +127,8 @@ int main()
 
    // Get our view from ascii and set view to windwo if we want graphics
    PracticeMatch practice;
-	TcpLineClient connection;
-	RemoteMatch remote(connection, token, "staff-random", 10);
+   TcpLineClient connection;
+   RemoteMatch remote(connection, token, bot, 10);
 
    RandomPlace random_placement;
 	smartPlace smart_placement;
@@ -135,8 +136,8 @@ int main()
 	SmartTargeting smart_targeting(std::random_device{}()); 
 
    InMemoryStore<GameRecord> mem_g;
-	InMemoryStore<PlayerProfile> mem_p;
-	LocalStore<GameRecord> file_games("games.txt");
+   InMemoryStore<PlayerProfile> mem_p;
+   LocalStore<GameRecord> file_games("games.txt");
 	LocalStore<PlayerProfile> file_profiles("profiles.txt");
 	CloudStore<GameRecord> cloud_games(host, 32780, token, "games");
 	CloudStore<PlayerProfile> cloud_profiles(host, 32780, token, "profiles");

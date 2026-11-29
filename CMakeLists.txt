@@ -101,6 +101,7 @@ add_executable(unit_tests
   tests/rm_test.cpp
   tests/placement_test.cpp
   tests/local_file_test.cpp
+  tests/engine_test.cpp
   # ... add yours here
   ${ENGINE_SOURCES}
 )
