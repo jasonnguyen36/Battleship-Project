@@ -55,6 +55,7 @@ TEST(LocalStoreTest, emptyStore) {
     std::filesystem::remove(fileName);
 }
 
+// test if record is missing
 TEST(LocalStoreTest, missingRecord) {
     std::string fileName = "test_missing_record.txt";
     LocalStore<PlayerProfile> store(fileName);
@@ -124,6 +125,77 @@ TEST(LocalStoreTest, PutGetGameRecord) {
         EXPECT_EQ(retrieved.shots[i].outcome, game.shots[i].outcome);
         EXPECT_EQ(retrieved.shots[i].sunkLength, game.shots[i].sunkLength);
     }
+    std::filesystem::remove(fileName); 
+}
+
+// Overwrite existing player profile
+TEST(LocalStoreTest, OverwritePlayerProfile) {
+    std::string fileName = "test_overwrite_player.txt";
+    LocalStore<PlayerProfile> store(fileName);
+
+    PlayerProfile profile1 = testPlayer("player1");
+    EXPECT_EQ(store.put(profile1.name, profile1), Status::Ok);
+
+    PlayerProfile profile2 = testPlayer("player1");
+    profile2.wins = 10;  // new value to test 
+    EXPECT_EQ(store.put(profile2.name, profile2), Status::Ok);
+
+    PlayerProfile retrieved;
+    EXPECT_EQ(store.get(profile2.name, retrieved), Status::Ok);
+    EXPECT_EQ(retrieved.wins, profile2.wins);  
+
+    std::vector<PlayerProfile> profiles;
+    EXPECT_EQ(store.getAll(profiles), Status::Ok);
+    EXPECT_EQ(profiles.size(), 1);  
+
     std::filesystem::remove(fileName);
 }
 
+// get all player records
+TEST(LocalStoreTest, GetAllPlayerProfiles) {
+    std::string fileName = "test_get_all_players.txt";
+    LocalStore<PlayerProfile> store(fileName);
+
+    PlayerProfile profile1 = testPlayer("player1");
+    PlayerProfile profile2 = testPlayer("player2");
+    EXPECT_EQ(store.put(profile1.name, profile1), Status::Ok);
+    EXPECT_EQ(store.put(profile2.name, profile2), Status::Ok);
+
+    std::vector<PlayerProfile> profiles;
+    EXPECT_EQ(store.getAll(profiles), Status::Ok);
+    EXPECT_EQ(profiles.size(), 2);
+
+    std::filesystem::remove(fileName);
+}
+
+// Test remove player profile
+TEST(LocalStoreTest, removePlayerProfile) {
+    std::string fileName = "test_remove_player.txt";
+    LocalStore<PlayerProfile> store(fileName);
+
+    PlayerProfile profile = testPlayer("player1");
+    EXPECT_EQ(store.put(profile.name, profile), Status::Ok);
+
+    EXPECT_EQ(store.remove(profile.name), Status::Ok);
+
+    PlayerProfile retrieved;
+    EXPECT_EQ(store.get(profile.name, retrieved), Status::NotFound);
+
+    std::filesystem::remove(fileName);
+}
+
+// test remove game record
+TEST(LocalStoreTest, removeGameRecord) {
+    std::string fileName = "test_remove_game.txt";
+    LocalStore<GameRecord> store(fileName);
+
+    GameRecord game = testGame("game1");
+    EXPECT_EQ(store.put(game.gameId, game), Status::Ok);
+
+    EXPECT_EQ(store.remove(game.gameId), Status::Ok);
+
+    GameRecord retrieved;
+    EXPECT_EQ(store.get(game.gameId, retrieved), Status::NotFound);
+
+    std::filesystem::remove(fileName);
+}
