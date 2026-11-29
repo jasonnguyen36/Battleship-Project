@@ -9,7 +9,7 @@
 TEST(Board, BoardOutBounds)
 {
 	Board five_board(5, 5, CellState::Water);
-	Coord c { 6, 6 };
+	Coord c { 6,6 };
 	bool is_in = five_board.in_bounds(c);
 
 	EXPECT_EQ(is_in, false);
@@ -18,7 +18,7 @@ TEST(Board, BoardOutBounds)
 TEST(Board, InBounds)
 {
 	Board six_board(6, 6, CellState::Water);
-	Coord c{ 5, 5 };
+	Coord c { 5, 5 };
 	bool is_in = six_board.in_bounds(c);
 
 	EXPECT_EQ(is_in, true); // I learned that EXPECT_TRUE / EXPECT_FALSE is a thing so stuff after this uses that
@@ -46,11 +46,11 @@ TEST(Board, atTest)
 	Board b(7, 7, CellState::Water);
 
 	// see if eachj in a 7x7 board is actually water
-	for (int y = 0; y < 7; ++y)
+	for (int y {}; y < 7; ++y)
 	{
-		for (int x = 0; x < 7; ++x)
+		for (int x {}; x < 7; ++x)
 		{
-			EXPECT_EQ(b.at(Coord{ x, y }), CellState::Water);
+			EXPECT_EQ(b.at(Coord{ x, y}), CellState::Water);
 		}
 	}
 
@@ -68,9 +68,9 @@ TEST(Board, setTest)
 	EXPECT_EQ(b.at(Coord{ 1, 6 }), CellState::Hit);
 
 	// Check to see if every otehr square is actually still water
-	for (int y = 0; y < 7; ++y)
+	for (int y {}; y < 7; ++y)
 	{
-		for (int x = 0; x < 7; ++x)
+		for (int x {}; x < 7; ++x)
 		{
 			if (x == 1 && y == 6) continue;
 			EXPECT_EQ(b.at(Coord{ x, y }), CellState::Water) << "at (" << x << ", " << y << ")";
@@ -78,6 +78,6 @@ TEST(Board, setTest)
 	}
 
 	// change it again to see if it actuall overwrites the board
-	b.set(Coord{ 1, 6 }, CellState::Miss);
-	EXPECT_EQ(b.at(Coord{ 1, 6 }), CellState::Miss);
+	b.set(Coord{1, 6 }, CellState::Miss);
+	EXPECT_EQ(b.at(Coord{ 1,6 }), CellState::Miss);
 }

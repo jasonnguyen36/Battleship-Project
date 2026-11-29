@@ -81,11 +81,11 @@ BoardSnapshot GameState::mine() const
     snap.width  = cfg_.boardWidth;
 	snap.height = cfg_.boardHeight;
 
-    for (int y = 0; y < snap.height; ++y)
+    for (int y {}; y < snap.height; ++y)
     {
-        for (int x = 0; x < snap.width; ++x)
+        for (int x {}; x < snap.width; ++x)
         {
-            const Coord c { x, y };
+            const Coord c { x,y };
             const CellState shot = my_board_.at(c); // Water or its a hit or its a miss so we have to handle each one
 
             if (shot == CellState::Miss) snap.cells.push_back(CellState::Miss);

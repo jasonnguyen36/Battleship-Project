@@ -198,14 +198,15 @@ Status RemoteMatch::nextEvent(MatchEvent& out)
 	Status s = receive(line);
 	if (s != Status::Ok) return s;
 
-    // Take the string stream from in of line and then shoot it over to command
+    // Take the string stream creating in of line and then shoot it over to command
 	std::istringstream in(line);
 	std::string command {};
 	in >> command;
 
 	MatchEvent me;
 
-    // Just some decision making thats easily understandable at a glance 
+    // Just some decision making thats easily understandable at a glance
+    // We need to update match event with out actual match event type so we can use it in engine
 	if (command == "YOUR_TURN")
 	{
 		me.type = MatchEventType::YourTurn;
