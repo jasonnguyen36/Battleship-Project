@@ -2,7 +2,7 @@
 #include "game_state.h"
 
 Engine::Engine(Match& match, GameView& view, PlacementPolicy& placement, TargetingPolicy& targeting) : match_(match), view_(view)
-	, placement_(placement) , targeting_(targeting)
+	, placement_(placement) , targeting_(targeting), games_(games), profiles_(profiles), player_(player)
 {}
 
 Status Engine::play()
@@ -35,6 +35,15 @@ Status Engine::play()
 	// We meed tjos top update the board snapshot and view from revealed info
 	view_.onBoards(game.mine(), game.theirs());
 
+	GameRecord record;
+	record.gameId = info.gameId;
+	record.player = player_;
+	record.opponent = info.opponent;
+	record.config = info.config;
+	record.myFleet = fleet;
+
+	int turn {};
+
 	MatchEvent me;
 
 	while (true)
@@ -53,15 +62,31 @@ Status Engine::play()
 		view_.onEvent(me);
 
 		// This is temporary whjen we do game record this changes to actually doing game record
-		if (me.type == MatchEventType::GameOver) return Status::Ok;  // MAKE SURE TO IMPLEMT GAME RECORD HERE !!!!!
+		if (me.type == MatchEventType::GameOver)
+		{
+			if (me.won) record.outcome = GameOutcome::Win;
+			else record.outcome = GameOutcome::Loss;
+			record.endReason = me.reason;
+
+			return save_game(record);
+		}  // MAKE SURE TO IMPLEMT GAME RECORD HERE !!!!!
 
 		// if its our turn then we chosoe what to fire at and then send it over
 		if (me.type == MatchEventType::YourTurn)
 		{
+			++turn;
 			s = match_.fire(targeting_.choose(game.theirs()));
 			if (s != Status::Ok) return s;
 			continue;
 		}
+
+		ShotRecord shot;
+		shot.turn = turn;
+		shot.mine = (me.type == MatchEventType::ShotResult); 
+		shot.target = me.target;
+		shot.outcome = me.outcome;
+		shot.sunkLength = me.sunkLength;
+		record.shots.push_back(shot);
 
 		// Apply the match event to the status and catch if its not okay
 		s = game.apply(me);
@@ -75,3 +100,4 @@ Status Engine::play()
 		view_.onBoards(game.mine(), game.theirs());
 	}  
 }
+
