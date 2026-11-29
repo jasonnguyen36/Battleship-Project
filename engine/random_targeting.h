@@ -8,8 +8,8 @@ class RandomTargeting : public TargetingPolicy {
         // Constructor, takes in seed (non-negative) to generate randomness
         explicit RandomTargeting(unsigned int seed);
 
-        // Chooses random unseen coordinate. {-1,-1} if none are left
-        Coord choose(const BoardSnapshot& theirs) override;
+        // Chooses random unseen coordinate. InvalidArgument if no targets left
+        Status choose(const BoardSnapshot& theirs, Coord& out) override;
     
     private:
         // Random number generator
