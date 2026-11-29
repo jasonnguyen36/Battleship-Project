@@ -30,6 +30,7 @@ set(ENGINE_SOURCES
   engine/ships.cpp
   engine/engine.cpp
   engine/game_state.cpp
+  engine/remote_match.cpp
   engine/random_targeting.cpp
   engine/random.cpp
   engine/smart.cpp
@@ -69,6 +70,7 @@ add_executable(unit_tests
   tests/board_test.cpp
   tests/random_targeting_test.cpp
   tests/placement_test.cpp
+  tests/local_file_test.cpp
   # ... add yours here
   ${ENGINE_SOURCES}
 )
