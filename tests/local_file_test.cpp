@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "local_store.h"
+#include "local_file_store.h"
 #include <filesystem>
 #include <fstream>
 
