@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(ec327_battleship CXX)
+include(FetchContent)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -60,10 +61,17 @@ target_include_directories(ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
 target_link_libraries(ui PUBLIC provided raylib)
 target_link_libraries(battleship PRIVATE ui)
 
+FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_MakeAvailable(json)
+
+FetchContent_Declare(httplib URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.18.3.tar.gz)
+FetchContent_MakeAvailable(httplib)
+
+target_link_libraries(battleship PRIVATE nlohmann_json::nlohmann_json httplib::httplib)
+
 # ---------------------------------------------------------------------------
 # tests/ — BY HAND. Add every test file you write to this list.
 # ---------------------------------------------------------------------------
-include(FetchContent)
 FetchContent_Declare(
   googletest
   URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
@@ -81,11 +89,12 @@ add_executable(unit_tests
   tests/gs_test.cpp
   tests/rm_test.cpp
   tests/placement_test.cpp
+  tests/in_memory_store_test.cpp
   # ... add yours here
   ${ENGINE_SOURCES}
 )
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine)
-target_link_libraries(unit_tests PRIVATE provided gtest gtest_main)
+target_link_libraries(unit_tests PRIVATE provided gtest gtest_main nlohmann_json::nlohmann_json httplib::httplib)
 
 # Some machines have a different gtest version under /usr/local/include, which
 # Apple clang searches BEFORE -isystem paths — shadowing FetchContent's headers

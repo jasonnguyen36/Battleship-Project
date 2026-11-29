@@ -4,24 +4,26 @@
 //
 // This stub only proves the build works. Replace it.
 
-#include <iostream>
 #include <cstdlib>
-#include <random>
 #include <string>
+#include <random>
+#include <iostream>
 
-#include "game_types.h"
-#include "util.h"
-
-#include "engine.h"
-#include "line_connection.h"
 #include "practice_match.h"
 #include "remote_match.h"
-#include "random.h"
-#include "random_targeting.h"
 #include "ascii_view.h"
 #include "graphical_view.h"
 #include "smart.h"
+#include "random.h"
+#include "random_targeting.h"
 #include "smart_targeting.h"
+#include "engine.h"
+#include "line_connection.h"
+#include "game_types.h"
+#include "util.h"
+#include "in_memory_store.h"
+#include "local_file_store.h"
+#include "cloud_store.h"
 
 std::string ask(const std::string& question, const std::vector<std::string>& options)
 {
@@ -68,12 +70,22 @@ TargetingPolicy& c_t(const std::string& strategy, RandomTargeting& random_target
 	return random_targeting;
 }
 
+template <typename T>
+Store<T>& c_s(const std::string& storage, InMemoryStore<T>& memory, LocalStore<T>& file, CloudStore<T>& cloud)
+{
+	if (storage == "file") return file;
+	if (storage == "cloud") return cloud;
+	return memory;
+}
+
 int main() 
 {
    // So we using ductape right now basic cli for demo
-   std::string mode = ask("Play against (practice/local/server): ", {"practice", "local","server" });
-	std::string graphics = ask("Use graphics?(n/y): ", { "n","y" });
-	std::string strategy = ask("Strategy (random/smart): ", { "random", "smart"});
+   std::string mode =ask("Play against (practice/local/server): ", {"practice", "local","server" });
+	std::string graphics= ask("Use graphics?(n/y): ", { "n","y" });
+	std::string strategy = ask("Strategy (random/smart): ", {"random", "smart"});
+   std::string storage = ask("Save games to (memory/file/cloud): ", {"memory", "file","cloud" });
+   const std::string player = "lowkeyevil";
 
    // our token and host for locality just some random token for local since it takes anything
    std::string host = "localhost";
@@ -96,7 +108,7 @@ int main()
    AsciiView ascii(500);
 	GraphicalView window(500);
 
-   // Get our biew from ascii and set view to windwo if we want graphics
+   // Get our view from ascii and set view to windwo if we want graphics
    PracticeMatch practice;
 	TcpLineClient connection;
 	RemoteMatch remote(connection, token, "staff-random", 10);
@@ -105,6 +117,13 @@ int main()
 	smartPlace smart_placement;
    RandomTargeting random_targeting(std::random_device{}());
 	SmartTargeting smart_targeting(std::random_device{}()); 
+
+   InMemoryStore<GameRecord> mem_g;
+	InMemoryStore<PlayerProfile> mem_p;
+	LocalStore<GameRecord> file_games("games.txt");
+	LocalStore<PlayerProfile> file_profiles("profiles.txt");
+	CloudStore<GameRecord> cloud_games(host, 32780, token, "games");
+	CloudStore<PlayerProfile> cloud_profiles(host, 32780, token, "profiles");
 
    if (mode == "local" || mode == "server")
 	{
@@ -117,7 +136,8 @@ int main()
 
 	// Playing by making a beautiful engine
 	Engine engine(c_m(mode, practice, remote), c_v(graphics, ascii, window),
-	              c_p(strategy, random_placement, smart_placement),c_t(strategy, random_targeting, smart_targeting));
+	              c_p(strategy, random_placement, smart_placement), c_t(strategy, random_targeting, smart_targeting),
+	              c_s(storage, mem_g, file_games, cloud_games), c_s(storage, mem_p, file_profiles, cloud_profiles), player);
 	
 	Status s = engine.play();
 	if (s != Status::Ok) std::cout << "Game ended with " << statusName(s) << "\n";
