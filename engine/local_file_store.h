@@ -29,7 +29,7 @@ class LocalStore : public Store<T> {
             return (file >> word) && word == expected;
         }
         
-        // Serialize and deserialize PlayerProfile
+        // Serialize and deserialize PlayerProfile to allow readablility 
         static void serialize(std::ostream& file, const PlayerProfile& p) {
             file << "Player Name: " << std::quoted(p.name) << "\nWins: " << p.wins << "\nLosses: " << p.losses 
                 << "\nShots Fired: " << p.shotsFired << "\nShots Hit: " << p.shotsHit << '\n';
@@ -46,7 +46,7 @@ class LocalStore : public Store<T> {
             && (file >> p.shotsHit);
         }
 
-        // Serialize and deserialize GameRecord
+        // Serialize and deserialize GameRecord for readability
         static void serialize(std::ostream& file, const GameRecord& g) {
             file << "Game ID: " << std::quoted(g.gameId) << ' '<< std::quoted(g.player) << ' ' << std::quoted(g.opponent) << ' '
              << g.config.boardWidth << ' ' << g.config.boardHeight << ' '<< static_cast<int>(g.outcome) << ' '
@@ -130,7 +130,7 @@ class LocalStore : public Store<T> {
         }
         return false;
     }
-        Status writeAll(const std::vector<T>& records) const {
+        Status writeAll(const std::vector<T>& records) const { // writes temp file 
             const std::string tempName = fileName + ".tmp";
             std::ofstream file(tempName);
             if (!file.is_open()) return Status::IoError;
@@ -157,7 +157,7 @@ class LocalStore : public Store<T> {
     public: 
         explicit LocalStore(const std::string& name) : fileName(name) {}
 
-        Status getAll(std::vector<T>& out) const override {
+        Status getAll(std::vector<T>& out) const override { // reads the whole file and returns records
             std::error_code ec;
             bool fileExists = std::filesystem::exists(fileName, ec);
 
@@ -187,7 +187,7 @@ class LocalStore : public Store<T> {
             return Status::Ok;
         }
 
-        Status get(const std::string& id, T& out) const override {
+        Status get(const std::string& id, T& out) const override { // reads whole fiel and returns matching id if found
             std::vector<T> records;
             Status status = getAll(records);
             if (status != Status::Ok) return status;
@@ -201,7 +201,7 @@ class LocalStore : public Store<T> {
             return Status::NotFound;
         }
         
-        Status put(const std::string& id, const T& record) override {
+        Status put(const std::string& id, const T& record) override { // Reads file and updates/adds record with id
             if (getId(record) != id) return Status::InvalidArgument;
 
             std::vector<T> records;
@@ -217,7 +217,7 @@ class LocalStore : public Store<T> {
             records.push_back(record);
             return writeAll(records);
         }
-        Status remove(const std::string& id) override {
+        Status remove(const std::string& id) override { // removes record with id if found 
             std::vector<T> records;
             Status status = getAll(records);
             if (status != Status::Ok) return status;
