@@ -23,24 +23,61 @@
 #include "smart.h"
 #include "smart_targeting.h"
 
+std::string ask(const std::string& question, const std::vector<std::string>& options)
+{
+	while (true)
+	{
+		std::cout << question;
+
+		std::string answer;
+		std::getline(std::cin, answer);
+
+		if (answer.empty()) return options[0];
+
+		for (const std::string& option : options)
+		{
+			if (answer == option) return answer;
+		}
+
+		std::cout << "Please type one of the options.\n";
+	}
+}
+
+// I hate poitners so im going to use 4 helpers in order to allow whichever window we want from our objects
+GameView& c_v(const std::string& graphics, AsciiView& ascii, GraphicalView& window)
+{
+	if (graphics == "y") return window;
+	return ascii;
+}
+
+Match& c_m(const std::string& mode, PracticeMatch& practice, RemoteMatch& remote)
+{
+	if (mode == "local" || mode == "server") return remote;
+	return practice;
+}
+
+PlacementPolicy& c_p(const std::string& strategy, RandomPlace& random_placement, smartPlace& smart_placement)
+{
+	if (strategy == "smart") return smart_placement;
+	return random_placement;
+}
+
+TargetingPolicy& c_t(const std::string& strategy, RandomTargeting& random_targeting, SmartTargeting& smart_targeting)
+{
+	if (strategy == "smart") return smart_targeting;
+	return random_targeting;
+}
+
 int main() 
 {
    // So we using ductape right now basic cli for demo
-   std::string strategy;
-	std::cout << "Strategy (random/smart): ";
-	std::getline(std::cin, strategy);
+   std::string mode = ask("Play against (practice/local/server): ", {"practice", "local","server" });
+	std::string graphics = ask("Use graphics?(n/y): ", { "n","y" });
+	std::string strategy = ask("Strategy (random/smart): ", { "random", "smart"});
 
-   std::string mode;
-	std::cout << "Play against (practice/local/server): ";
-	std::getline(std::cin, mode);
-
-	std::string graphics;
-	std::cout << "Use graphics? (y/n): ";
-	std::getline(std::cin, graphics);
-
-   // our token and host for locality
+   // our token and host for locality just some random token for local since it takes anything
    std::string host = "localhost";
-	std::string token = "local";
+	std::string token = "baconbits";
 
    // I also duct taped this its just an env variablee on my arch distro, goign to add to laptop for demo
    if (mode == "server")
@@ -60,41 +97,27 @@ int main()
 	GraphicalView window(500);
 
    // Get our biew from ascii and set view to windwo if we want graphics
-   GameView* view = &ascii;
-	if (graphics == "y") view = &window;
-
    PracticeMatch practice;
 	TcpLineClient connection;
 	RemoteMatch remote(connection, token, "staff-random", 10);
 
-   Match* match = &practice;
-	if (mode == "local" || mode == "server")
+   RandomPlace random_placement;
+	smartPlace smart_placement;
+   RandomTargeting random_targeting(std::random_device{}());
+	SmartTargeting smart_targeting(std::random_device{}()); 
+
+   if (mode == "local" || mode == "server")
 	{
 		if (connection.connect(host, 32700) != Status::Ok)
 		{
 			std::cout << "Couldn't reach " << host << "\n";
 			return 1;
 		}
-		match = &remote;
-	}
-
-   RandomPlace random_placement;
-	smartPlace smart_placement;
-	PlacementPolicy* placement = &random_placement;
-
-   RandomTargeting random_targeting(std::random_device{}());
-	SmartTargeting smart_targeting(std::random_device{}()); 
-
-   TargetingPolicy* targeting = &random_targeting;
-
-	if (strategy == "smart")
-	{
-		placement = &smart_placement;
-		targeting = &smart_targeting;
 	}
 
 	// Playing by making a beautiful engine
-	Engine engine(*match, *view, *placement, *targeting);
+	Engine engine(c_m(mode, practice, remote), c_v(graphics, ascii, window),
+	              c_p(strategy, random_placement, smart_placement),c_t(strategy, random_targeting, smart_targeting));
 	
 	Status s = engine.play();
 	if (s != Status::Ok) std::cout << "Game ended with " << statusName(s) << "\n";

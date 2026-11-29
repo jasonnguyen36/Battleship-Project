@@ -137,7 +137,7 @@ Status SmartTargeting::choose(const BoardSnapshot& theirs, Coord& out) {
     std::vector<Coord> order = spiralOrder(theirs.width, theirs.height);
     int x = (theirs.width - 1) / 2;
     int y = (theirs.height - 1) / 2;
-    int cb = (x + y) % 2; // B or W on checkerboard
+    int color = (x + y) % 2; // B or W on checkerboard
 
     // Goeas through every square in order until it finds an unfired one that fits the checkered pattern
     for (const Coord& c : order) {

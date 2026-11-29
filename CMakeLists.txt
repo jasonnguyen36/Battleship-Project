@@ -35,6 +35,7 @@ set(ENGINE_SOURCES
   engine/random.cpp
   engine/smart.cpp
   engine/ascii_view.cpp
+  engine/smart_targeting.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
