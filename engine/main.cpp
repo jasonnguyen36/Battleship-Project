@@ -12,7 +12,23 @@
 #include "practice_match.h"
 #include "remote_match.h"
 #include "ascii_view.h"
+
+// So the tests are being annoying on github so i cooked up a little solution
+//Wrapped cmake inside a definition for HAVE_GRAPHICSand if we dont have X11 we set BUILD_GRAPHICS off and get a GraphicalView thats just ASCII view
+// and then we just do the same hold_open but make a Graphical view of Ascii. We need hold open as a dummy so it does nothing
+
+// Bascially jsut copy and paste ascii to graphical view dummy to satisfy all code calls, liek i said duct tape
+#ifdef HAVE_GRAPHICS
 #include "graphical_view.h"
+#else
+class GraphicalView : public AsciiView
+{
+public:
+	explicit GraphicalView(int delay) : AsciiView(delay) {}
+	void holdOpen() {}
+};
+#endif
+
 #include "smart.h"
 #include "random.h"
 #include "random_targeting.h"

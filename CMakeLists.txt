@@ -49,11 +49,27 @@ target_link_libraries(battleship PRIVATE provided)
 # chose. This is also where third-party HTTP and JSON libraries go for
 # CloudStore — the only place in the project they are allowed.
 # ---------------------------------------------------------------------------
-find_package(raylib 5.5 QUIET)
-if(NOT TARGET raylib)
-  FetchContent_Declare(raylib URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz)
-  set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-  FetchContent_MakeAvailable(raylib)
+set(BUILD_GRAPHICS ON)
+if (UNIX AND NOT APPLE)
+	find_package(X11 QUIET)
+	if (NOT X11_FOUND)
+		set(BUILD_GRAPHICS OFF)
+		message(STATUS "No X11 found, building without the graphical view")
+	endif()
+endif()
+
+if (BUILD_GRAPHICS)
+	find_package(raylib 5.5 QUIET)
+	if (NOT raylib_FOUND)
+		FetchContent_Declare(raylib ...)       
+		FetchContent_MakeAvailable(raylib)
+	endif()
+
+	add_library(ui STATIC ui/graphical_view.cpp)
+	target_include_directories(ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
+	target_link_libraries(ui PUBLIC provided raylib)
+	target_link_libraries(battleship PRIVATE ui)
+	target_compile_definitions(battleship PRIVATE HAVE_GRAPHICS)
 endif()
 
 add_library(ui STATIC ui/graphical_view.cpp)
