@@ -57,12 +57,12 @@ class LocalStore : public Store<T> {
             }
 
             for (const ShipPlacement& ship : g.myFleet) {
-                file << "Ship Locations: " << ship.length << ' ' << ship.origin.x << ' '
+                file << "Ship Locations: (Size, x, y, horizontal)" << ship.length << ' ' << ship.origin.x << ' '
                  << ship.origin.y << ' ' << ship.horizontal << '\n';
             }
 
             for (const ShotRecord& shot : g.shots) {
-                file << "Shots made: " << shot.turn << ' ' << shot.mine << ' '
+                file << "Shots made: (Turn, WhosTurn, target, outcome, ship sunk length)" << shot.turn << ' ' << shot.mine << ' '
                  << shot.target.x << ' ' << shot.target.y << ' '
                  << static_cast<int>(shot.outcome) << ' '
                  << shot.sunkLength << '\n';
