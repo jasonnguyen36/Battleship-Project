@@ -19,38 +19,88 @@
 #include "random.h"
 #include "random_targeting.h"
 #include "ascii_view.h"
+#include "graphical_view.h"
+#include "smart.h"
+#include "smart_targeting.h"
 
 int main() 
 {
-   
-  std::cout << "EC327 Battleship — baseline build is working.\n"
-            << "statusName(Ok) = " << statusName(Status::Ok)
-            << "\n\n"
-            << "Start here:\n"
-            << "  1. read provided/store.h, provided/match.h, "
-               "provided/game_view.h\n"
-            << "     then provided/practice_match.h — a finished Match to "
-               "learn from\n"
-            << "  2. build the first pass: in-memory store, practice opponent, "
-               "terminal view\n"
-            << "  3. wire them together in main\n";
+   // So we using ductape right now basic cli for demo
+   std::string strategy;
+	std::cout << "Strategy (random/smart): ";
+	std::getline(std::cin, strategy);
 
-   const char* token = std::getenv("BATTLESHIP_TOKEN");
+   std::string mode;
+	std::cout << "Play against (practice/local/server): ";
+	std::getline(std::cin, mode);
 
-   if (token == nullptr)
-   {
-      std::cout << "Set BATTLESHIP_TOKEN first\n";
-      return 1;
-   }
+	std::string graphics;
+	std::cout << "Use graphics? (y/n): ";
+	std::getline(std::cin, graphics);
 
-   TcpLineClient connection;
-	if (connection.connect("battleship.ed-bu.com", 32700) != Status::Ok)
+   // our token and host for locality
+   std::string host = "localhost";
+	std::string token = "local";
+
+   // I also duct taped this its just an env variablee on my arch distro, goign to add to laptop for demo
+   if (mode == "server")
 	{
-		std::cout << "Couldn't reach the server\n";
-		return 1;
+		const char* env_token = std::getenv("BATTLESHIP_TOKEN");
+		if (env_token == nullptr)
+		{
+			std::cout << "Set BATTLESHIP_TOKEN first\n";
+			return 1;
+		}
+		host = "battleship.ed-bu.com";
+		token = env_token;
 	}
 
-   RemoteMatch match(connection, token, "staff-random", 10);
+   // Make our window and ascii view
+   AsciiView ascii(500);
+	GraphicalView window(500);
+
+   // Get our biew from ascii and set view to windwo if we want graphics
+   GameView* view = &ascii;
+	if (graphics == "y") view = &window;
+
+   PracticeMatch practice;
+	TcpLineClient connection;
+	RemoteMatch remote(connection, token, "staff-random", 10);
+
+   Match* match = &practice;
+	if (mode == "local" || mode == "server")
+	{
+		if (connection.connect(host, 32700) != Status::Ok)
+		{
+			std::cout << "Couldn't reach " << host << "\n";
+			return 1;
+		}
+		match = &remote;
+	}
+
+   RandomPlace random_placement;
+	smartPlace smart_placement;
+	PlacementPolicy* placement = &random_placement;
+
+   RandomTargeting random_targeting(std::random_device{}());
+	SmartTargeting smart_targeting(std::random_device{}()); 
+
+   TargetingPolicy* targeting = &random_targeting;
+
+	if (strategy == "smart")
+	{
+		placement = &smart_placement;
+		targeting = &smart_targeting;
+	}
+
+	// Playing by making a beautiful engine
+	Engine engine(*match, *view, *placement, *targeting);
+	
+	Status s = engine.play();
+	if (s != Status::Ok) std::cout << "Game ended with " << statusName(s) << "\n";
+
+	// Keep the window up until it's closed
+	if (graphics == "y") window.holdOpen();
 
   return 0;
 }

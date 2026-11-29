@@ -34,6 +34,7 @@ set(ENGINE_SOURCES
   engine/random_targeting.cpp
   engine/random.cpp
   engine/smart.cpp
+  engine/ascii_view.cpp
 )
 
 add_executable(battleship engine/main.cpp ${ENGINE_SOURCES})
@@ -46,10 +47,17 @@ target_link_libraries(battleship PRIVATE provided)
 # chose. This is also where third-party HTTP and JSON libraries go for
 # CloudStore — the only place in the project they are allowed.
 # ---------------------------------------------------------------------------
-# add_library(ui STATIC ui/your_view.cpp)
-# target_include_directories(ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
-# target_link_libraries(ui PUBLIC provided <ui-library>)
-# target_link_libraries(battleship PRIVATE ui)
+find_package(raylib 5.5 QUIET)
+if(NOT TARGET raylib)
+  FetchContent_Declare(raylib URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz)
+  set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(raylib)
+endif()
+
+add_library(ui STATIC ui/graphical_view.cpp)
+target_include_directories(ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/ui)
+target_link_libraries(ui PUBLIC provided raylib)
+target_link_libraries(battleship PRIVATE ui)
 
 # ---------------------------------------------------------------------------
 # tests/ — BY HAND. Add every test file you write to this list.
