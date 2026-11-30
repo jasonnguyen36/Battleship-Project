@@ -85,7 +85,7 @@ class CloudStore : public Store<T>
 
 		try
 		{
-			out = nlohmann::json::parse(reply->body).get<Out>();
+			out = nlohmann::json::parse(reply->body).template get<Out>();
 			return Status::Ok;
 		}
 		catch (const nlohmann::json::exception&)
