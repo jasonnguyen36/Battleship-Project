@@ -8,15 +8,13 @@ class GraphicalView : public GameView {
     BoardSnapshot own, enemy;
     // Friendly breed index per board cell (-1 means no breed assigned).
     std::vector<int> breeds;
-    // Optional targeting probabilities supplied by the engine.
-    std::vector<double> heat;
     // Recent messages, newest first.
     std::deque<std::string> log;
     std::string opponent, status;
     // Delay in milliseconds and display-only statistics.
     int delay, attempts = 0, hits = 0, flocks = 0, total = 0;
-    // Window, heatmap toggle and match-completion flags.
-    bool open = false, showHeat = false, finished = false;
+    // Window and match-completion flags.
+    bool open = false, finished = false;
     // Internal drawing, logging and delay helpers.
     void render();
     void note(const std::string&);
@@ -31,7 +29,6 @@ public:
     void onBoards(const BoardSnapshot&, const BoardSnapshot&) override;
     void onEvent(const MatchEvent&) override;
     void onMessage(const std::string&) override;
-    void onHeatmap(int, int, const std::vector<double>&) override;
     // Optional UI-only metadata: call after onMatchStart with OUR fleet only.
     void setOwnFleet(const std::vector<ShipPlacement>&);
     void holdOpen();

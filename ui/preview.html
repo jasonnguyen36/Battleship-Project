@@ -102,7 +102,6 @@ p {
 <p>🐔 Chicken</p>
 <p>▧ Caught</p>
 <p>× Miss</p>
-<button id="heat">Heatmap: off</button>
 </aside>
 </section>
 <button id="play">Play preview</button> <button id="step">Next event</button> <button id="reset">Reset</button>
@@ -112,7 +111,7 @@ p {
 </div>
 </article>
 <p>
-<small>Simulated UI fixture — not a real match or bot. Heatmap values are illustrative.</small>
+<small>Simulated UI fixture — not a real match or bot.</small>
 </p>
 </main>
 <script>
@@ -129,7 +128,7 @@ fleet.forEach(([x, y, n, h], k) => { for (let i = 0; i < n; i++)
 // Scripted events: [our shot?, cell index, outcome (0 miss, 1 hit, 2 sunk)].
 const script = [[true, 54, 1], [false, 6, 0], [true, 22, 0], [false, 12, 1], [true, 55, 1], [false, 58, 0], [true, 37, 0], [true, 56, 2], [true, 78, 0]];
 // Preview playback counters and board states, not actual engine state.
-let cursor = 0, hits = 0, tries = 0, flocks = 0, heat = false, interval = null, enemy = [], damage = [], logs = [];
+let cursor = 0, hits = 0, tries = 0, flocks = 0, interval = null, enemy = [], damage = [], logs = [];
 const $ = id => document.getElementById(id);
 // Draw the pixel sprite at the specified canvas position.
 function spriteDraw(c, x, y, k) { const body = colors[k]; const shade = body.match(/\w\w/g).map(v => Math.floor(parseInt(v, 16) * .78).toString(16).padStart(2, '0')).join(''); const pal = { o: '#362a1f', w: body, s: '#' + shade, r: '#c33427', b: '#eea33a', k: '#111' }; sprite.forEach((r, j) => [...r].forEach((v, i) => { if (pal[v]) {
@@ -142,7 +141,7 @@ function draw(id, mine) { const c = $(id).getContext('2d'); c.fillStyle = '#1927
     c.fillText(i + 1, 19, 61 + 38 * i);
 } for (let i = 0; i < 100; i++) {
     let x = 37 + i % 10 * 38, y = 34 + Math.floor(i / 10) * 38, v = mine ? damage[i] : enemy[i];
-    c.fillStyle = v === 2 ? '#84512f' : v === 3 ? '#a17c31' : !mine && heat && !v && [44, 45, 46, 64, 65, 66].includes(i) ? '#a98b3a' : (i % 10 + Math.floor(i / 10)) % 2 ? '#395733' : '#406038';
+    c.fillStyle = v === 2 ? '#84512f' : v === 3 ? '#a17c31' : (i % 10 + Math.floor(i / 10)) % 2 ? '#395733' : '#406038';
     c.fillRect(x, y, 36, 36);
     if (mine && own[i])
         spriteDraw(c, x, y, own[i] - 1);
@@ -203,7 +202,6 @@ $('play').onclick = () => { if (interval) {
     return;
 } if (cursor === script.length)
     reset(); interval = setInterval(step, 600); };
-$('heat').onclick = () => { heat = !heat; $('heat').textContent = 'Heatmap: ' + (heat ? 'on' : 'off'); render(); };
 reset();
 </script>
 </html>

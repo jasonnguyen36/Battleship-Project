@@ -1,7 +1,6 @@
 #include "graphical_view.h"
 #include <raylib.h>
 #include <algorithm>
-#include <cmath>
 // Helpers in this anonymous namespace are private to this source file.
 namespace {
     // Theme colors use RGBA (red, green, blue, alpha); 255 alpha is opaque.
@@ -93,7 +92,6 @@ void GraphicalView::onMatchStart(const MatchInfo& i) {
     total = (int) i.config.fleetLengths.size();
     finished = false;
     log.clear();
-    heat.clear();
     // Initially our board is empty and the enemy board is unrevealed.
     int w = i.config.boardWidth, h = i.config.boardHeight;
     own = {w, h, std::vector<CellState>(w*h, CellState::Water)};
@@ -125,12 +123,6 @@ void GraphicalView::setOwnFleet(const std::vector<ShipPlacement>& fleet) {
 void GraphicalView::onBoards(const BoardSnapshot& a, const BoardSnapshot& b) {
     own = a;
     enemy = b;
-    render();
-}
-// Engine callback: accept probability values only for matching dimensions.
-// The UI displays these values; it never computes targeting probabilities.
-void GraphicalView::onHeatmap(int w, int h, const std::vector<double>& v) {
-    if (w == enemy.width && h == enemy.height && v.size() == (size_t) w*h) heat = v;
     render();
 }
 // Engine callback: display a status or error message in the event log.
@@ -183,7 +175,6 @@ void GraphicalView::render() {
         open = false;
         return;
     }
-    if (IsKeyPressed(KEY_H)) showHeat = !showHeat;
     // Raylib drawing calls must be between BeginDrawing and EndDrawing.
     BeginDrawing();
     ClearBackground(bg);
@@ -209,11 +200,6 @@ void GraphicalView::render() {
                 int idx = y*b.width+x, px = left+x*s, py = top+y*s;
                 auto state = b.cells[idx];
                 Color tile = (x+y)%2 ? Color{57, 87, 51, 255}:Color{64, 96, 56, 255};
-                // Blend unknown enemy tiles toward gold using the supplied heat value.
-                if (!mine && showHeat && state == CellState::Unknown && heat.size() == b.cells.size() && std::isfinite(heat[idx])) {
-                    double t = std::clamp(heat[idx], 0.0, 1.0);
-                    tile = Color{(unsigned char)(tile.r+(205-tile.r)*t), (unsigned char)(tile.g+(156-tile.g)*t), (unsigned char)(tile.b+(57-tile.b)*t), 255};
-                }
                 // Brown = partial catch; gold = entire flock caught.
                 if (state == CellState::Hit) tile = {132, 81, 47, 255};
                 if (state == CellState::Sunk) tile = {161, 124, 49, 255};
@@ -252,8 +238,6 @@ void GraphicalView::render() {
     net(978, 458, 32);
     text("Caught", 1018, 465, 17);
     text("X   Miss", 978, 505, 18, muted);
-    text("H: Heatmap", 978, 548, 18);
-    text(showHeat ? "ON":"OFF", 978, 573, 16, green);
     // Show the four newest log entries, truncating long messages.
     DrawRectangle(28, 630, 1144, 145, Color{18, 29, 22, 255});
     text("LIVE EVENT LOG", 44, 641, 19, muted);
