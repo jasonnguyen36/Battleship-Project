@@ -94,7 +94,7 @@ class CloudStore : public Store<T>
 		}
 	}
 
-    mutable httplib::Client client_; // we need to force mutability sicne even though get() is const our request changes connection to client so...
+	mutable httplib::Client client_; // we need to force mutability sicne even though get() is const our request changes connection to client so...
     std::string path_; // Like our /api/v1/games just where were accessing/storing
 
 };
