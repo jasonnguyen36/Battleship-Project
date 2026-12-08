@@ -2,6 +2,7 @@
 #define LOCAL_FILE_STORE_H
 
 #include "store.h"
+#include <map>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ template <typename T>
 class LocalStore : public Store<T> {
     private: 
         std::string fileName;
+        using RecordMap = std::map<std::string, T>;
 
         static const std::string& getId(const GameRecord& record) {
             return record.gameId;
@@ -23,45 +25,80 @@ class LocalStore : public Store<T> {
         static const std::string& getId(const PlayerProfile& record) {
             return record.name;
         }
-
+        
         static bool readLabel(std::istream& file, const std::string& expected) {
             std::string word;
             return (file >> word) && word == expected;
         }
-        
-        // Serialize and deserialize PlayerProfile to allow readablility 
-        static void serialize(std::ostream& file, const PlayerProfile& p) {
-            file << "Player Name: " << std::quoted(p.name) << "\nWins: " << p.wins << "\nLosses: " << p.losses 
-                << "\nShots Fired: " << p.shotsFired << "\nShots Hit: " << p.shotsHit << '\n';
-        }
-        static bool deserialize(std::istream& file, const std::string& tag, PlayerProfile& p) {
-           if (tag != "Player") return false;
 
-        return readLabel(file, "Name:") && (file >> std::quoted(p.name))
-            && readLabel(file, "Wins:") && (file >> p.wins)
-            && readLabel(file, "Losses:") && (file >> p.losses)
-            && readLabel(file, "Shots") && readLabel(file, "Fired:")
-            && (file >> p.shotsFired)
-            && readLabel(file, "Shots") && readLabel(file, "Hit:")
-            && (file >> p.shotsHit);
-        }
+        // Read the whole file, returning a map of the id to each record
+        Status readAll(RecordMap& records) const {
+            std::error_code error;
+            bool fileExists = std::filesystem::exists(fileName, error);
 
-        // Serialize and deserialize GameRecord for readability
-        static void serialize(std::ostream& file, const GameRecord& g) {
-            file << "Game ID: " << std::quoted(g.gameId) << ' '<< std::quoted(g.player) << ' ' << std::quoted(g.opponent) << ' '
-             << g.config.boardWidth << ' ' << g.config.boardHeight << ' '<< static_cast<int>(g.outcome) << ' '
-             << std::quoted(g.endReason) << '\n';
+            if (error) return Status::IoError;
 
-            for (int length : g.config.fleetLengths) {
-                file << "Fleet sizes: " << length << '\n';
+            records.clear(); // clear map to prevent duplication of records
+            if (!fileExists) return Status::Ok;
+            if (!std::filesystem::is_regular_file(fileName, error) || error) {
+                return Status::IoError;
             }
 
-            for (const ShipPlacement& ship : g.myFleet) {
+            std::ifstream file(fileName);
+            if (!file.is_open()) return Status::IoError;
+
+            std::string recordTag;
+            while (file >> recordTag) { // reads record tag
+                T record{};
+                if (!deserialize(file, recordTag, record)) { // deserializes to allow reading
+                    return file.bad() ? Status::IoError : Status::ProtocolError;
+                }
+                records.insert_or_assign(getId(record), std::move(record)); // inserts the record into the map 
+        }
+
+    if (file.bad() || !file.eof()) return Status::IoError;
+
+    return Status::Ok;
+}
+        
+        // Serialize and deserialize PlayerProfile to allow readablility 
+        // Serialize allows us to write into the file
+        // Deserialize allows c++ to read the file and convert it into the desired struct
+
+        static void serialize(std::ostream& file, const PlayerProfile& player) {
+            file << "Player Name: " << std::quoted(player.name) << "\nWins: " << player.wins << "\nLosses: " << player.losses 
+                << "\nShots Fired: " << player.shotsFired << "\nShots Hit: " << player.shotsHit << '\n';
+        }
+        static bool deserialize(std::istream& file, const std::string& recordTag, PlayerProfile& player) {
+           if (recordTag != "Player") return false;
+
+        return readLabel(file, "Name:") && (file >> std::quoted(player.name))
+            && readLabel(file, "Wins:") && (file >> player.wins)
+            && readLabel(file, "Losses:") && (file >> player.losses)
+            && readLabel(file, "Shots") && readLabel(file, "Fired:")
+            && (file >> player.shotsFired)
+            && readLabel(file, "Shots") && readLabel(file, "Hit:")
+            && (file >> player.shotsHit);
+        }
+
+        // Serialize and deserialize GameRecord 
+        static void serialize(std::ostream& file, const GameRecord& game) {
+            file << "Game ID: " << std::quoted(game.gameId) << ' '<< std::quoted(game.player) << ' ' << std::quoted(game.opponent) << ' '
+             << game.config.boardWidth << ' ' << game.config.boardHeight << ' '<< static_cast<int>(game.outcome) << ' '
+             << std::quoted(game.endReason) << '\n';
+
+            file << "Fleet sizes:";
+            for (int length : game.config.fleetLengths) {
+                file << ' ' << length;
+            }
+            file << '\n';
+
+            for (const ShipPlacement& ship : game.myFleet) {
                 file << "Ship Locations: " << ship.length << ' ' << ship.origin.x << ' '
                  << ship.origin.y << ' ' << ship.horizontal << '\n';
             }
-
-            for (const ShotRecord& shot : g.shots) {
+  
+            for (const ShotRecord& shot : game.shots) {
                 file << "Shots made: " << shot.turn << ' ' << shot.mine << ' '
                  << shot.target.x << ' ' << shot.target.y << ' '
                  << static_cast<int>(shot.outcome) << ' '
@@ -69,37 +106,41 @@ class LocalStore : public Store<T> {
             }
             file << "END\n";
         }
-        static bool deserialize(std::istream& file, const std::string& tag, GameRecord& g) {
-            if (tag != "Game") return false;
+        static bool deserialize(std::istream& file, const std::string& recordTag, GameRecord& game) { // Long process for game record cuz of its multiple components
+            if (recordTag != "Game") return false;
             if (!readLabel(file, "ID:")) return false;
 
             int gameResult;
 
-            if (!(file >> std::quoted(g.gameId) >> std::quoted(g.player) >> std::quoted(g.opponent) >> g.config.boardWidth
-            >> g.config.boardHeight >> gameResult >> std::quoted(g.endReason))) {
+            if (!(file >> std::quoted(game.gameId) >> std::quoted(game.player) >> std::quoted(game.opponent) 
+            >> game.config.boardWidth >> game.config.boardHeight >> gameResult >> std::quoted(game.endReason))) {
                 return false;
                 }
             if (gameResult < 0 || gameResult > 1) return false;
             
-            g.outcome = static_cast<GameOutcome>(gameResult);
+            game.outcome = static_cast<GameOutcome>(gameResult);
             std::string line;
 
-            while (std::getline(file, line)) {
+            while (std::getline(file, line)) { 
                 std::istringstream lineStream(line);
                 std::string label;
-                if (!(lineStream >> label)) continue;
+                if (!(lineStream >> label)) continue; 
 
-            if (label == "END"){
+            if (label == "END"){ // checks if we reached the end of the record
                 return true;
             }
-            else if (label == "Fleet") {
+            else if (label == "Fleet") { // when we reach fleet sizes, it reads sizes and adds it into fleetLengths vector
+                if (!readLabel(lineStream, "sizes:")) return false;
+                
                 int length;
-            if (!readLabel(lineStream, "sizes:")) return false;
-            if (!(lineStream >> length)) return false;
-                g.config.fleetLengths.push_back(length);
+                while (lineStream >> std::ws && !lineStream.eof()) {
+                    if (!(lineStream >> length)) return false;
+                    game.config.fleetLengths.push_back(length);
                 }
+                if (lineStream.bad()) return false;
+            }
             
-            else if (label == "Ship") {
+            else if (label == "Ship") { // when we reach ship locations, reads ship placement and adds it into myFleet vector
                 ShipPlacement ship{};
 
                 if (!readLabel(lineStream, "Locations:")) return false;
@@ -107,9 +148,9 @@ class LocalStore : public Store<T> {
                 if (!(lineStream >> ship.length>> ship.origin.x>> ship.origin.y >> ship.horizontal)) {
                     return false;
                 }
-                g.myFleet.push_back(ship);
+                game.myFleet.push_back(ship);
             }
-            else if (label == "Shots"){
+            else if (label == "Shots"){ // reaches shots made it reads shot record and adds it into shots vector
                 ShotRecord shot{};
                 if (!readLabel(lineStream, "made:")) return false;
 
@@ -122,7 +163,7 @@ class LocalStore : public Store<T> {
                 shot.outcome = static_cast<ShotOutcome>(ShotResult);
 
                 if (!(lineStream >> shot.sunkLength)) return false;
-                g.shots.push_back(shot);
+                game.shots.push_back(shot);
             }
             else {
                 return false;
@@ -130,24 +171,26 @@ class LocalStore : public Store<T> {
         }
         return false;
     }
-        Status writeAll(const std::vector<T>& records) const { // writes temp file 
-            const std::string tempName = fileName + ".tmp";
-            std::ofstream file(tempName);
+        // Writes the record into a temp file 
+        // if something goes wrong it prevents losing previous data by not overwriting the original file
+        Status writeAll(const RecordMap& records) const { 
+            const std::string tempFileName = fileName + ".tmp";
+            std::ofstream file(tempFileName);
             if (!file.is_open()) return Status::IoError;
-
-            for (const T& record : records) {
-                serialize(file, record);
+            
+            for (const auto& entry : records) {
+                serialize(file, entry.second);
             }   
             file.close();
 
-            std::error_code ec;
+            std::error_code error;
             if (!file) {
-                std::filesystem::remove(tempName, ec);
+                std::filesystem::remove(tempFileName, error);
                 return Status::IoError;
             }
-            std::filesystem::rename(tempName, fileName, ec);
-            if (ec) {
-                std::filesystem::remove(tempName, ec);
+            std::filesystem::rename(tempFileName, fileName, error);
+            if (error) {
+                std::filesystem::remove(tempFileName, error);
                 return Status::IoError;
             }
         return Status::Ok;
@@ -157,78 +200,58 @@ class LocalStore : public Store<T> {
     public: 
         explicit LocalStore(const std::string& name) : fileName(name) {}
 
-        Status getAll(std::vector<T>& out) const override { // reads the whole file and returns records
-            std::error_code ec;
-            bool fileExists = std::filesystem::exists(fileName, ec);
+        // Reads the whole file and returns all records
+        Status getAll(std::vector<T>& out) const override { 
+            RecordMap records;
+            Status status = readAll(records);
+            
+            if (status != Status::Ok) return status;
+            out.clear();
+            out.reserve(records.size());
 
-            if (ec) return Status::IoError;
-            if (!fileExists) {
-                out.clear();
-                return Status::Ok;
+            for (auto& entry : records) {
+                out.push_back(std::move(entry.second));
             }
-
-            if (!std::filesystem::is_regular_file(fileName, ec) || ec) {
-                return Status::IoError;
-            }
-            std::ifstream file(fileName);
-            if (!file.is_open()) return Status::IoError;
-
-            std::vector<T> records;
-            std::string tag;
-            while (file >> tag) {
-                T record{};
-                if (!deserialize(file, tag, record)) {
-                    return file.bad() ? Status::IoError : Status::ProtocolError;
-                }
-            records.push_back(std::move(record));
-        }
-            if (file.bad() || !file.eof()) return Status::IoError;
-            out = std::move(records);
             return Status::Ok;
         }
 
-        Status get(const std::string& id, T& out) const override { // reads whole fiel and returns matching id if found
-            std::vector<T> records;
-            Status status = getAll(records);
+        // reads whole file and returns matching id if found
+        Status get(const std::string& id, T& out) const override { 
+            RecordMap records;
+            Status status = readAll(records);
             if (status != Status::Ok) return status;
 
-            for (const T& record : records) {
-                if (getId(record) == id) {
-                    out = record;
-                    return Status::Ok;
-                }
+            auto recordIt = records.find(id);
+            if (recordIt == records.end()) {
+                return Status::NotFound;
             }
-            return Status::NotFound;
+            out = std::move(recordIt->second);
+            return Status::Ok;
         }
         
-        Status put(const std::string& id, const T& record) override { // Reads file and updates/adds record with id
+        // Reads file and updates/adds record with id
+        Status put(const std::string& id, const T& record) override { 
             if (getId(record) != id) return Status::InvalidArgument;
+            
+            RecordMap records;
+            Status status = readAll(records);
 
-            std::vector<T> records;
-            Status status = getAll(records);
             if (status != Status::Ok) return status;
 
-            for (T& existing : records) {
-                if (getId(existing) == id) {
-                    existing = record;
-                    return writeAll(records);
-                }
-            }
-            records.push_back(record);
+            records.insert_or_assign(id, record);
             return writeAll(records);
         }
-        Status remove(const std::string& id) override { // removes record with id if found 
-            std::vector<T> records;
-            Status status = getAll(records);
+
+        // removes record with id if found
+        Status remove(const std::string& id) override { 
+            RecordMap records;
+            Status status = readAll(records);
             if (status != Status::Ok) return status;
 
-            for (auto it = records.begin(); it != records.end(); ++it) {
-                if (getId(*it) == id) {
-                    records.erase(it);
-                    return writeAll(records);
-                }
+            if (records.erase(id) == 0) {
+                return Status::NotFound;
             }
-            return Status::NotFound;
+            return writeAll(records);
         }
 };
 
