@@ -16,6 +16,7 @@ bool Board::in_bounds(Coord c) const
 	return true;
 }
 
+// Simple cellstate return for the cellstate at an index of squashed 1D grid
 CellState Board::at(Coord c) const 
 {
 	assert(in_bounds(c));

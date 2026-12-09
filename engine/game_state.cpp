@@ -21,6 +21,7 @@ Status GameState::place_fleet(const std::vector<ShipPlacement>& fleet)
 	{
 		if (!check.place(p)) return Status::InvalidArgument;   // off the board or overlapping
 	}
+    
 	if (!check.all_placed()) return Status::InvalidArgument; //something is wrong liek extra ships or lengths are messed up
 
     // Now we can assign them to the my_ships and give the ay okay, if somethign went wrogn and we had no copy 

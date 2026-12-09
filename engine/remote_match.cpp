@@ -1,8 +1,18 @@
 #include "remote_match.h"
 #include <sstream>
 
+// WE dont want this clashing with other files so we make anon namespace so we can only see them in here.
 namespace
 {
+	// First word of result to shrink the cpp file quite a lot
+	std::string first_word(const std::string& line)
+	{
+		std::istringstream in(line);
+		std::string word {};
+		in >> word;
+		return word;
+	}
+
 	// True if there's nothing left to read on our line, jsut got tired of writing it to veriofy line end
 	bool nothing_left(std::istringstream& in)
 	{
@@ -13,34 +23,20 @@ namespace
     // Reading the shot send to target
 	bool read_shot(std::istringstream& in, MatchEvent& me)
 	{
-        // Using the woinders of stringstream, we strip in to the actual compenent from like RESUILT 1 2 HIT to eahc variable
+		
 		std::string outcome {};
 		in >> me.target.x >> me.target.y >> outcome;
-		if (!in) return false;   
 
-        // just outcome reporting
-		if (outcome == "MISS")
-		{
-			me.outcome = ShotOutcome::Miss;
-		}
-		else if (outcome == "HIT")
-		{
-			me.outcome = ShotOutcome::Hit;
-		}
-        // Take out the length of the ship that is sunk
+		if (outcome == "MISS") me.outcome = ShotOutcome::Miss;
+		else if (outcome == "HIT") me.outcome = ShotOutcome::Hit;
 		else if (outcome == "SUNK")
 		{
 			me.outcome = ShotOutcome::Sunk;
 			in >> me.sunkLength;
-			if (!in) return false;   
 		}
-		else
-		{
-			return false;
-		}
+		else return false;
 
-        // Return true if shot is read meaning there is nothing left in in
-		return nothing_left(in);
+		return in && nothing_left(in);
 	}
 }
 
@@ -56,11 +52,7 @@ Status RemoteMatch::receive(std::string& line)
 	if (s != Status::Ok) return s;
 
     // Similar methoid before to split to command
-	std::istringstream in(line);
-	std::string command {}; 
-	in >> command;
-
-    // We have a malformed line or incomplete line, if error we get bad arg, and if not we ay okay
+	std::string command = first_word(line);
 	if (command.empty()) return Status::ProtocolError;
 	if (command == "ERROR") return Status::InvalidArgument;
 	return Status::Ok;
@@ -70,15 +62,10 @@ Status RemoteMatch::receive(std::string& line)
 Status RemoteMatch::expect(const std::string& expected, std::string& line)
 {
     // Similar to above just we return okay if same and server error if not, just so we know if server is malfunctioning
+    // Take the first part of command and check to see if server matches so we don't have server errors
 	Status s = receive(line);
 	if (s != Status::Ok) return s;
-
-    // Take the first part of command and check to see if server matches so we don't have server errors
-	std::istringstream in(line);
-	std::string command {};
-	in >> command;
-
-	if (command != expected) return Status::ProtocolError;
+	if (first_word(line) != expected) return Status::ProtocolError;
 	return Status::Ok;
 }
 
@@ -118,22 +105,25 @@ Status RemoteMatch::start(MatchInfo& out)
 	if (s != Status::Ok) return s;
 
 	MatchInfo info;
-
-    // Grab the reply for our word, the game id and the opponent
+	std::string word {};
+	// Grab the reply for our word, the game id and the opponent
 	std::istringstream match(reply);
-	std::string match_word {};
-	match >> match_word >> info.gameId >> info.opponent;
-
-    // If something null we got a connection issue gg return PE
+	match >> word >> info.gameId >> info.opponent;
+	// If something null we got a connection issue gg return PE
 	if (!match || !nothing_left(match)) return Status::ProtocolError;
 
     // We should get config layer and our current reply line
 	s = expect("CONFIG", reply);
 	if (s != Status::Ok) return s;
 
+	std::string game_id {};
+	std::string board_word {};
+	std::string fleet_word {};
+	std::string config_word {};
+
     // config varaible creation from reply and split it out to our variables for use later
 	std::istringstream config(reply);
-	std::string config_word, game_id, board_word, fleet_word {};
+
 	config >> config_word >> game_id >> board_word >> info.config.boardWidth >> info.config.boardHeight >> fleet_word;
 
     // We got a problem if we have a malformed config line

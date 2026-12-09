@@ -37,7 +37,7 @@ private:
         int hits {};
         bool sunk() const 
         {
-            assert(hits <= placement.length); // IK this is weird but if we shoot same spot twice then thats an issue
+            assert(hits <= placement.length); // IK this is weird but if we shoot same spot twice then thats an issue, should be handled as a miss upstream
             return hits == placement.length;
         };
 
