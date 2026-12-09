@@ -119,11 +119,11 @@ Status RemoteMatch::start(MatchInfo& out)
 	std::string game_id {};
 	std::string board_word {};
 	std::string fleet_word {};
+	std::string config_word {};
 
     // config varaible creation from reply and split it out to our variables for use later
 	std::istringstream config(reply);
 
-	std::string config_word, game_id, board_word, fleet_word {};
 	config >> config_word >> game_id >> board_word >> info.config.boardWidth >> info.config.boardHeight >> fleet_word;
 
     // We got a problem if we have a malformed config line
