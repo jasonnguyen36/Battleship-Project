@@ -7,19 +7,18 @@
 
 #include "store.h"
 
-
-
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
-// Bear with me hear a lot of this is from github readmes and is duct taped together
+// Okay this is all polisehd ot be easier to read, reused string ltierals are no in variables and we have ints for the protocls labelling them.
+// Shortens the fetch to a tempalti check using a helper function to shorten the file.
 
 // Just feeding NLohmann the fields lists such as the types of shot outcomes to seralize and the type of game outcomes to serialize
 // So simply kind of like the enum to server protoco, is where im hgoing with the serialziation so SO::Miss turns into MISS in seralizations etc...
 NLOHMANN_JSON_SERIALIZE_ENUM(ShotOutcome, { { ShotOutcome::Miss, "MISS" }, { ShotOutcome::Hit, "HIT" }, { ShotOutcome::Sunk, "SUNK" } })
 NLOHMANN_JSON_SERIALIZE_ENUM(GameOutcome, { { GameOutcome::Win, "WIN" }, { GameOutcome::Loss, "LOSS" } })
 
-// Serializing and deserializing of the objects to jason keys using t and from json funcs from macro
+// Serializing and deserializing of the objects to json keys using t and from json funcs from macro
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Coord, x, y)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ShipPlacement, length, origin, horizontal)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GameConfig, boardWidth, boardHeight, fleetLengths)
@@ -27,15 +26,24 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ShotRecord, turn, mine, target, outcome, sunk
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GameRecord, gameId, player, opponent, config, myFleet, shots, outcome, endReason)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PlayerProfile, name, wins, losses, shotsFired, shotsHit)
 
+// Definitions of strign literals to prevent magic strigns and magic nubmers for readability
+const std::string API_PATH = "/api/v1/";
+const std::string JSON_TYPE = "application/json";
+const int HTTP_OK = 200; 
+const int HTTP_SAVED = 204; 
+const int HTTP_NOT_FOUND = 404;
+const int TIMEOUT = 5;
+
 // So we obviously have multipel object types so we do have to tempalte this
 template <typename T>
 class CloudStore : public Store<T>
 {
     public:
-    CloudStore(const std::string& host, int port, const std::string& token, const std::string& collection) : client_(host, port), path_("/api/v1/" + collection)
+	
+    CloudStore(const std::string& host, int port, const std::string& token, const std::string& collection) : client_(host, port), path_(API_PATH + collection)
 	{
 		client_.set_default_headers({ { "Authorization", "Bearer " + token } });
-		client_.set_connection_timeout(5); // throw in the towel w/ 5 seconds if the server isn't there
+		client_.set_connection_timeout(TIMEOUT); // throw in the towel w/ 5 seconds if the server isn't there
 	}
 
     // Start implementing the store.h stuff in here so:
@@ -44,15 +52,14 @@ class CloudStore : public Store<T>
     // subdir of our safe id, and then dumpping PUT we need the application/json to specify JSON body tyoe
     Status put(const std::string& id, const T& record) override
 	{
-		nlohmann::json body = record;
-		return status_of(client_.Put(url(id), body.dump(), "application/json"), 204);
+		std::string body = nlohmann::json(record).dump();
+		return check(client_.Put(url(id), body, JSON_TYPE), HTTP_SAVED);
 	}
 
 	Status get(const std::string& id, T& out) const override { return fetch(url(id), out); }
-
 	Status getAll(std::vector<T>& out) const override { return fetch(path_, out); }
 
-	Status remove(const std::string& id) override { return status_of(client_.Delete(url(id)), 204); }
+	Status remove(const std::string& id) override { return check(client_.Delete(url(id)), HTTP_SAVED); }
 
     private:
 
@@ -65,33 +72,24 @@ class CloudStore : public Store<T>
 		return path_ + "/" + id;
 	}
 
-    // jsut what our server response comes back as and what that means we got hit with jsut makes error checking easier
-    static Status status_of(const httplib::Result& reply, int expected)
+	static Status check(const httplib::Result& reply, int expected)
 	{
-        // if we get no reply or if its not what we expected its invalid and if 404 we can't find it
-		if (!reply) return Status::NetworkError; // no answer at all
+		if (!reply) return Status::NetworkError;
 		if (reply->status == expected) return Status::Ok;
-		if (reply->status == 404) return Status::NotFound;
-		return Status::InvalidArgument; // the server refused what we sent
+		if (reply->status == HTTP_NOT_FOUND) return Status::NotFound;
+		return Status::InvalidArgument;
 	}
 
     template <typename Out>
 	Status fetch(const std::string& path, Out& out) const
 	{
-		auto reply = client_.Get(path);
-
-		Status s = status_of(reply, 200);
+		httplib::Result reply = client_.Get(path);
+		Status s = check(reply, HTTP_OK);
 		if (s != Status::Ok) return s;
 
-		try
-		{
-			out = nlohmann::json::parse(reply->body).template get<Out>();
-			return Status::Ok;
-		}
-		catch (const nlohmann::json::exception&)
-		{
-			return Status::ProtocolError;
-		}
+		try { out = nlohmann::json::parse(reply->body).template get<Out>(); }
+		catch (const nlohmann::json::exception&) { return Status::ProtocolError; } 
+		return Status::Ok;
 	}
 
 	mutable httplib::Client client_; // we need to force mutability sicne even though get() is const our request changes connection to client so...
